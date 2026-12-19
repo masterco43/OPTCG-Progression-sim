@@ -6,8 +6,9 @@ from cards you own. Each profile keeps its own pool, decks and pull history.
 
 ## Run it
 
-1. Unzip the folder anywhere.
-2. Double-click `start.html`. It opens in your browser (Chrome, Edge or Firefox).
+1. Click "code" on github above and then "Download ZIP"
+2. Unzip the folder anywhere.
+3. Double-click `start.html`. It opens in your browser (Chrome, Edge or Firefox).
 
 Nothing to install, no server. Card text is built in, so it works offline.
 When you're online, card pictures and pack/deck box pictures come from the
