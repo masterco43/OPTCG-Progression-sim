@@ -223,6 +223,7 @@
     p.pendingPrize = prize; // saved right away, so reloading the page can't dodge a prize
     A().persist(true);
     render(); // draws the wheel at its old angle
+    const fromRotation = st.rotation;
     st.rotation = nextRotation;
     const rotor = $('#pwRotor');
     if (rotor) {
@@ -230,8 +231,15 @@
       // next frame, so the transition runs from the old angle
       requestAnimationFrame(() => requestAnimationFrame(() => { rotor.style.transform = `rotate(${st.rotation}deg)`; }));
     }
+    // Ticks as each wedge edge passes the pointer (see js/wheel-sound.js).
+    if (window.WheelSound) {
+      let acc = 0;
+      const edges = slices.map((s) => { const e = (acc / total) * 360; acc += Math.max(1, s.weight || 1); return e; });
+      WheelSound.track('pwRotor', edges, fromRotation, ms);
+    }
     setTimeout(() => {
       st.spinning = false;
+      if (window.WheelSound) WheelSound.win();
       const who = state().profiles[pid];
       if (who) A().toast(`${who.name} won: ${prizeText(prize)}`, 3500);
       if (A().ui.tab === 'wheel') render();
@@ -740,6 +748,13 @@
     </div>`;
   }
 
+  // Sound on / off. The setting is kept on this computer, for every profile.
+  function soundButton() {
+    if (!window.WheelSound) return '';
+    const m = WheelSound.isMuted();
+    return `<button class="btn pw-sound" data-pw="sound" aria-pressed="${m}" title="${m ? 'Sound is off. Click to turn it on' : 'Sound is on. Click to mute'}">${m ? '🔇 Sound off' : '🔊 Sound on'}</button>`;
+  }
+
   function render() {
     const el = $('#view-wheel');
     if (!el || !A() || !A().DB) return;
@@ -756,6 +771,7 @@
             <button role="tab" data-pw="which" data-which="default" class="${st.which === 'default' ? 'on' : ''}" aria-selected="${st.which === 'default'}" ${st.spinning ? 'disabled' : ''}>Default wheel</button>
             <button role="tab" data-pw="which" data-which="custom" class="${st.which === 'custom' ? 'on' : ''}" aria-selected="${st.which === 'custom'}" ${st.spinning ? 'disabled' : ''}>My wheel</button>
           </div>
+          ${soundButton()}
           <button class="btn primary" data-pw="spin" ${st.spinning || pending ? 'disabled' : ''}>🎡 Spin wheel</button>
         </div>
       </div>
@@ -797,7 +813,12 @@
     else if (act === 'pick-confirm') pickConfirm();
     else if (act === 'pick-back') pickBack();
     else if (st.spinning) return;
-    else if (act === 'add') {
+    else if (act === 'sound') {
+      WheelSound.toggle();
+      a.outerHTML = soundButton();
+      const b = $('[data-pw="sound"]');
+      if (b) b.focus();
+    } else if (act === 'add') {
       const slices = customSlices(p);
       if (slices.length >= MAX_SLICES) return;
       const s = fromTypeKey($('#pwAddType').value);

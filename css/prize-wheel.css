@@ -141,3 +141,11 @@ button.pw-pick[disabled] { cursor: default; opacity: .45; }
 /* Card preview before a wheel pick is added */
 .pw-preview .detail-img { max-width: 340px; }
 .pw-preview-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+/* Sound toggle and the pointer's little kick on each tick (js/wheel-sound.js). */
+.pw-sound { white-space: nowrap; }
+.pw-sound[aria-pressed="true"] { color: var(--c-on-surface-variant); }
+.pw-pointer { transform-origin: 17px 4px; }
+.pw-pointer.pw-flick { animation: pw-flick 120ms ease-out; }
+@keyframes pw-flick { 0% { transform: rotate(0); } 35% { transform: rotate(-14deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .pw-pointer.pw-flick { animation: none; } }

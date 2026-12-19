@@ -64,6 +64,9 @@ load, the card shows a text version and the pack shows a colored block.
   ticket bans a card from your own decks, an unban ticket lifts a ban for your
   decks, and a reroll ticket respins a prize. Each profile also has its own custom
   wheel: rename slices, change their prize, make them bigger, add or remove them.
+  The wheel ticks as each slice passes the pointer (slowing down with the wheel)
+  and plays a short fanfare when it stops. **Sound on / Sound off** next to Spin
+  mutes it, and the setting is remembered on that computer (`js/wheel-sound.js`).
 - **Rules**: the progression series rules, based on the late Alex Cimo's
   (Cimoooooooo) progression series format, carried over to One Piece: a box per
   set, redo tickets, best-of-3 matches, winner's wheel spin, loser's packs and
@@ -73,7 +76,8 @@ load, the card shows a text version and the pack shows a colored block.
   Enter the names (or use the profile names), and they are placed at random; odd
   numbers get byes. Click a player to mark them the winner: the loser greys out and
   the winner slides along the bracket into the next round. Undo, reshuffle or start
-  a new bracket at any time; the bracket is saved in the browser.
+  a new bracket at any time; the bracket is saved in the browser. When the final
+  is won, confetti bursts across the screen (`js/confetti.js`).
 - **Profiles**: click the profile name in the top right to open it. Create, rename, switch, reset or delete profiles. Export a profile
   to a .json backup and import it again (also how you move to another computer).
 - **Check for new sets** (Profiles page): downloads the latest card list when new
