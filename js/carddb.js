@@ -85,6 +85,35 @@
     'ST34-004': 'SR',
   };
 
+  // Starter decks that are mostly reprints. The card data only lists each deck's own new cards
+  // (e.g. ST31-001 to ST31-005), so these decks had too few cards to show up as starter decks.
+  // Full card lists from the official English card list, filtered by product
+  // (en.onepiece-cardgame.com/cardlist/?series=5690NN, checked 2026-12-19). A suffix such as _p2
+  // is the alternate-art print that comes in the deck; _r1 (same art, reprint mark) counts as the
+  // normal print. Card counts per deck aren't published there, so openStarter keeps its usual
+  // 1 Leader + 4 of each other card.
+  const STARTER_LISTS = {
+    ST11: 'OP02-028_p1 OP02-033_p1 OP02-034_p1 OP02-035_p2 OP02-037_p1 OP02-039_p1 OP02-040_p1 OP02-041_p2 OP02-043_p1 OP02-045_p1 ST11-001 ST11-002 ST11-003 ST11-004 ST11-005',
+    ST15: 'OP02-001_p2 OP02-008_r1 OP02-018_r1 OP02-019_r1 OP02-023_r1 OP03-003_r1 OP03-006_r1 OP03-007_r1 OP03-009_r1 OP03-010_r1 ST15-001 ST15-002 ST15-003 ST15-004 ST15-005',
+    ST16: 'P-029_r1 P-057_p1 P-058_p1 P-059_p1 P-060_p1 P-061_r1 ST11-001_p1 ST11-003_p2 ST11-004_p2 ST11-005_p2 ST16-001 ST16-002 ST16-003 ST16-004 ST16-005',
+    ST17: 'OP01-060_p2 OP01-073_r1 OP01-086_r1 OP02-054_r1 OP02-057_r1 P-030_r1 ST03-002_r1 ST03-004_r1 ST03-005_r1 ST03-008_r1 ST17-001 ST17-002 ST17-003 ST17-004 ST17-005',
+    ST18: 'OP05-060_p3 OP05-061_r1 OP05-063_r1 OP05-066_r1 OP05-067_r1 OP05-068_r1 OP05-070_r1 OP05-072_r1 OP05-076_p1 P-041_r1 ST18-001 ST18-002 ST18-003 ST18-004 ST18-005',
+    ST19: 'OP02-093_p2 OP02-098_r1 OP02-106_r1 OP02-108_r1 OP02-109_r1 OP02-113_r1 OP02-116_r1 OP02-117_r1 OP03-079_r1 OP03-089_r1 ST19-001 ST19-002 ST19-003 ST19-004 ST19-005',
+    ST20: 'OP03-099_p2 OP03-106_r1 OP03-107_r1 OP03-110_r1 OP03-112_r1 OP03-115_r1 OP03-118_r1 OP03-121_r1 ST07-005_r1 ST07-014_r1 ST20-001 ST20-002 ST20-003 ST20-004 ST20-005',
+    ST23: 'OP09-001_p2 OP09-006_r1 OP09-010_r1 OP09-011_r1 OP09-012_r1 OP09-013_r1 OP09-014_r1 OP09-015_r1 OP09-016_r1 OP09-020_r1 ST23-001 ST23-002 ST23-003 ST23-004 ST23-005',
+    ST24: 'EB01-015_p3 OP07-019_p3 OP07-021_r1 OP07-023_r1 OP07-025_r1 OP07-031_r1 OP07-033_r1 OP07-034_r1 OP07-036_p1 OP07-037_r1 ST24-001 ST24-002 ST24-003 ST24-004 ST24-005',
+    ST25: 'OP09-042_p2 OP09-043_r1 OP09-045_r1 OP09-051_r1 OP09-053_r1 OP09-054_r1 OP09-055_r1 OP09-056_r1 OP09-057_r1 P-084 ST25-001 ST25-002 ST25-003 ST25-004 ST25-005',
+    ST26: 'OP05-065_r1 OP05-066_r2 OP05-070_r2 OP09-061_p2 OP09-063_r1 OP09-070_r1 OP09-076_r1 OP09-077_r1 OP09-078_p1 ST14-010_r1 ST26-001 ST26-002 ST26-003 ST26-004 ST26-005',
+    ST27: 'OP09-081_p2 OP09-083_r1 OP09-086_r1 OP09-088_r1 OP09-089_r1 OP09-090_r1 OP09-091_r1 OP09-095_r1 OP09-099_r1 OP10-084_r1 ST27-001 ST27-002 ST27-003 ST27-004 ST27-005',
+    ST28: 'OP06-022_p3 OP06-100_r2 OP06-103_r1 OP06-104_r1 OP06-109_r1 OP06-110_r2 OP06-112_r1 OP07-116_p1 OP09-035_r1 ST13-016_r1 ST28-001 ST28-002 ST28-003 ST28-004 ST28-005',
+    ST31: 'OP01-016_p9 OP04-016_p3 OP11-003_r1 OP11-009_r1 OP11-012_r1 OP13-021_r1 OP14-015_r1 P-101_r1 ST21-001_r1 ST23-004_r1 ST31-001 ST31-002 ST31-003 ST31-004 ST31-005',
+    ST32: 'OP10-036_r1 OP12-020_p5 OP12-023_r1 OP12-026_r1 OP12-027_r1 OP12-028_r1 OP12-031_r1 OP12-039_p2 OP15-036_r1 ST24-005_r1 ST32-001 ST32-002 ST32-003 ST32-004 ST32-005',
+    ST33: 'EB04-026_r1 EB04-028_p2 OP12-040_p2 OP12-043_r1 OP12-045_r1 OP12-046_r1 OP12-047_r1 OP12-050_r1 OP12-052_r1 OP12-057_r1 ST33-001 ST33-002 ST33-003 ST33-004 ST33-005',
+    ST34: 'EB03-032_r1 EB03-035_r1 OP11-062_p2 OP11-065_r1 OP11-066_r1 OP11-068_r1 OP11-071_r1 OP11-079_r1 OP11-081_r1 P-090_r1 ST34-001 ST34-002 ST34-003 ST34-004 ST34-005',
+    ST35: 'OP12-090_r1 OP12-093_r1 OP12-098_r1 OP13-004_p2 OP13-005_r1 OP13-008_r1 OP13-017_r1 OP13-019_p2 OP13-081_r1 P-105_r1 ST35-001 ST35-002 ST35-003 ST35-004 ST35-005',
+    ST36: 'OP10-099_p2 OP10-101_r1 OP10-103_r1 OP10-109_r2 OP10-111_r1 OP10-114_r2 OP12-113_r1 OP13-116_r1 P-085_r2 P-088_r2 ST36-001 ST36-002 ST36-003 ST36-004 ST36-005',
+  };
+
   function build(raw, restrictionsRaw, version) {
     const cards = {};
     const sets = {};
@@ -171,6 +200,20 @@
       cards[id] = card;
     }
 
+    // Add the reprints in each reprint-heavy starter deck to that deck's card list.
+    for (const code in STARTER_LISTS) {
+      const s = ensureSet(code);
+      s.prints = {};
+      for (const tok of STARTER_LISTS[code].split(/\s+/)) {
+        const [id, key = ''] = tok.split('_');
+        const card = cards[id];
+        if (!card) continue;
+        if (s.ids.indexOf(id) === -1) s.ids.push(id);
+        if (card.sets.indexOf(code) === -1) card.sets.push(code);
+        if (/^p\d/.test(key) && card.variants.some((v) => v.key === key)) s.prints[id] = key;
+      }
+    }
+
     // restrictions
     const rl = (restrictionsRaw && restrictionsRaw.Restrictions) || [];
     const pairs = {};
@@ -197,7 +240,7 @@
       if (!s.name) s.name = SET_NAME_FALLBACK[code] || (s.kind === 'promo' ? 'Promotion Cards' : code);
       s.label = code.replace(/^([A-Z]+)(\d+)$/, '$1-$2');
       s.openable = (s.kind === 'booster' || s.kind === 'extra' || s.kind === 'premium') && s.ids.length >= 20;
-      s.starter = s.kind === 'starter' && s.ids.some((id) => cards[id].type === 'LEADER' && cards[id].homeSet === code) && s.ids.length >= 8;
+      s.starter = s.kind === 'starter' && s.ids.some((id) => cards[id].type === 'LEADER' && (cards[id].homeSet === code || STARTER_LISTS[code])) && s.ids.length >= 8;
     }
 
     return { version: version || 'unknown', cards, sets, pairBans: pairList, COLOR_ORDER, RARITY_ORDER, TYPE_ORDER, KIND_LABEL };
@@ -315,13 +358,16 @@
   }
 
   // Starter deck: the leader(s) once, every other card 4 times (real lists vary).
+  // Reprint decks give the alternate-art prints they come with (set.prints).
   function openStarter(db, code) {
     const set = db.sets[code];
+    const prints = set.prints || {};
     const out = [];
     for (const id of set.ids) {
       const c = db.cards[id];
       const n = c.type === 'LEADER' ? 1 : 4;
-      for (let i = 0; i < n; i++) out.push({ id, variant: '', rarity: c.rarity, special: '' });
+      const variant = prints[id] || '';
+      for (let i = 0; i < n; i++) out.push({ id, variant, rarity: c.rarity, special: variant ? 'parallel' : '' });
     }
     return out;
   }
@@ -338,5 +384,5 @@
     return { version: manifest.cardDbVersion || new Date().toISOString().slice(0, 10), cards, restrictions };
   }
 
-  window.CardDB = { EXTRA_CARDS, build, sortedSets, openPack, openStarter, fetchLatest, PACK_RULES, kindOf, KIND_LABEL };
+  window.CardDB = { EXTRA_CARDS, build, sortedSets, openPack, openStarter, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
 })();

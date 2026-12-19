@@ -430,8 +430,8 @@
   // Claiming a rarity prize: the player picks any card of that rarity or a lower one (search, rarity chips, or narrow to one set).
   function openChooser() {
     const tiers = rarityTiers(st.pick.rarity);
-    const lead = st.pick.rarity === 'ST' ? 'Pick any card from a starter deck. It goes straight into your pool.' : tiers ? `Pick any card up to ${rarityLabel(st.pick.rarity)}: ${tiers.map(rarityLabel).join(', ')}. It goes straight into your pool.`
-      : `Pick any ${st.pick.label} card. It goes straight into your pool.`;
+    const lead = st.pick.rarity === 'ST' ? 'Pick any card from a starter deck. Click one to read it up close before adding it.' : tiers ? `Pick any card up to ${rarityLabel(st.pick.rarity)}: ${tiers.map(rarityLabel).join(', ')}. Click one to read it up close before adding it.`
+      : `Pick any ${st.pick.label} card. Click one to read it up close before adding it.`;
     A().openModal(`<button class="close" data-action="close-modal" aria-label="Close">×</button>
       <h3>🃏 Choose your ${esc(/card$/i.test(st.pick.label) ? st.pick.label : st.pick.label + ' card')}</h3>
       <p class="muted small">${esc(lead)}</p>
@@ -526,6 +526,54 @@
     A().closeModal();
     render();
     A().toast(`Added ${c.name} to your pool.`);
+  }
+
+  // Clicking a card in the picker opens it big first, so its text can be read; nothing is added until Confirm.
+  const TYPE_LABELS = { LEADER: 'Leader', CHARACTER: 'Character', EVENT: 'Event', STAGE: 'Stage', DON: 'DON!!' };
+  function previewPick(id, variant) {
+    const c = A().DB.cards[id];
+    if (!st.pick || !c) return;
+    st.pick.preview = { id, variant };
+    const type = st.pick.type;
+    const confirm = { choose: '✓ Add to my pool', copy: '✓ Copy this card', ban: '⛔ Ban this card', unban: '✓ Unban this card' }[type] || '✓ Confirm';
+    const note = { choose: 'This card goes into your pool.', copy: 'You get one more copy of this exact print.', ban: 'This card gets banned from your decks. Uses 1 ticket.', unban: 'This card is allowed in your decks again. Uses 1 ticket.' }[type] || '';
+    const stat = (label, v) => (v == null || v === '' ? '' : `<div class="stat"><span>${label}</span><b>${esc(v)}</b></div>`);
+    const rar = (r) => (r ? `<span class="rar rar-${esc(r)}">${esc(r)}</span>` : '');
+    const alt = variant ? `<span class="rar rar-Alt">${variant === c.specialKey && c.specialRarity ? esc(c.specialRarity) : 'Alt art'}</span>` : '';
+    A().openModal(`<button class="close" data-action="close-modal" aria-label="Close">×</button>
+      <div class="detail pw-preview">
+        <div class="detail-img tile big">${A().cardFace(c, { variant })}</div>
+        <div class="detail-info">
+          <div class="eyebrow">${esc(c.id)} · ${esc(TYPE_LABELS[c.type] || c.type || '')} ${rar(c.rarity)} ${alt}</div>
+          <h2>${esc(c.name)}</h2>
+          <div class="stats">
+            ${stat('Color', (c.colors || []).join(' / '))}
+            ${c.type === 'LEADER' ? stat('Life', c.life) : stat('Cost', c.cost)}
+            ${stat('Power', c.power)}
+            ${stat('Counter', c.counter ? '+' + c.counter : '')}
+            ${stat('Attribute', c.attribute)}
+          </div>
+          ${c.traits && c.traits.length ? `<p class="muted">${esc(c.traits.join(' / '))}</p>` : ''}
+          ${c.effect ? `<p class="effect">${esc(c.effect)}</p>` : '<p class="muted small">No card text.</p>'}
+          ${note ? `<p class="muted small">${esc(note)}</p>` : ''}
+          <div class="pw-preview-actions">
+            <button class="btn ${type === 'ban' ? 'danger' : 'primary'}" data-pw="pick-confirm">${confirm}</button>
+            <button class="btn" data-pw="pick-back">← Back to cards</button>
+          </div>
+        </div>
+      </div>`, 'wide');
+    const b = $('[data-pw="pick-confirm"]');
+    if (b) b.focus();
+  }
+  function pickBack() {
+    if (!st.pick) return;
+    st.pick.preview = null;
+    openPicker();
+  }
+  function pickConfirm() {
+    const pv = st.pick && st.pick.preview;
+    if (!pv) return;
+    pickCard(pv.id, pv.variant);
   }
 
   function pickCard(id, variant) {
@@ -745,7 +793,9 @@
     else if (act === 'claim') claim();
     else if (act === 'which') { if (!st.spinning) { st.which = a.dataset.which; if (st.which === 'custom') { customSlices(p); A().persist(); } render(); } }
     else if (act === 'use') useTicket(a.dataset.type);
-    else if (act === 'pick') pickCard(a.dataset.id, a.dataset.variant || '');
+    else if (act === 'pick') previewPick(a.dataset.id, a.dataset.variant || '');
+    else if (act === 'pick-confirm') pickConfirm();
+    else if (act === 'pick-back') pickBack();
     else if (st.spinning) return;
     else if (act === 'add') {
       const slices = customSlices(p);

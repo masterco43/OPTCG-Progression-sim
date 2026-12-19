@@ -41,6 +41,7 @@
       started: s.started || 0,
       results: Array.isArray(s.results) ? s.results : [], // [{ t, set, r: 'W' | 'L' }]
       banOffers: s.banOffers && typeof s.banOffers === 'object' ? s.banOffers : {}, // set code -> 'applied' | 'skipped' (js/banlist-history.js)
+      banBase: s.banBase || '', // first set: its Review also covers the list as it was at release
     };
     return p;
   }
@@ -103,6 +104,7 @@
           </div>
           <div class="sr-start-art">${order.slice(0, 3).map((c) => packArt(DB.sets[c], 'sr-fan')).join('')}</div>
         </section>
+        ${window.AvailableSets ? AvailableSets.panel(startForm.set, order, { preview: true }) : ''}
       </div>`;
   }
 
@@ -186,6 +188,8 @@
           </section>
         </div>
 
+        ${window.AvailableSets ? AvailableSets.panel(s.set, order) : ''}
+
         <section class="sr-panel">
           <div class="sr-panel-head"><h2>Series record</h2><span class="sr-total"><b class="w">${total.w}W</b> – <b class="l">${total.l}L</b></span></div>
           <div class="sr-road" role="list">
@@ -220,11 +224,14 @@
   function banLine(p, code) {
     if (!window.BanHistory) return '';
     const b = BanHistory.summary(p, code);
-    if (!b.count) return '';
+    if (!b.count && !b.base) return '';
     const state = b.status === 'applied' ? 'Applied' : b.status === 'skipped' ? 'Skipped' : 'Not reviewed yet';
+    const what = b.count
+      ? `Official ban list update${b.dates.length > 1 ? 's' : ''} during this set: <b>${esc(b.dates.join(', '))}</b> · ${b.count} change${b.count === 1 ? '' : 's'}${b.base ? ` · plus the list at release (${b.base})` : ''}`
+      : `Official ban list as it was at this set's release · ${b.base} change${b.base === 1 ? '' : 's'}`;
     return `<div class="sr-banline ${b.status || 'new'}">
-      <span>⛔ Official ban list update${b.dates.length > 1 ? 's' : ''} during this set: <b>${esc(b.dates.join(', '))}</b> · ${b.count} change${b.count === 1 ? '' : 's'} · <span class="sr-ban-state">${state}</span></span>
-      <button class="linkish" data-sr="banlist">Review</button>
+      <span>⛔ ${what} · <span class="sr-ban-state">${state}</span></span>
+      <button class="linkish" data-sr="banlist" title="See and change which ban list updates apply">Review / change</button>
     </div>`;
   }
 
@@ -251,7 +258,7 @@
     const n = Math.min(raw, MAX_TICKETS);
     const p = normalize(A().profile());
     const first = $('#srFirstSet').value;
-    p.series = { active: true, set: first, startTickets: n, started: Date.now(), results: [], banOffers: {} };
+    p.series = { active: true, set: first, startTickets: n, started: Date.now(), results: [], banOffers: {}, banBase: first };
     p.tickets.reroll = n;
     startForm = { tickets: DEFAULT_TICKETS, set: '' };
     A().ui.packSet = first;
@@ -266,7 +273,11 @@
     if (e.target.id === 'srFirstSet') startForm.set = e.target.value;
   });
   document.addEventListener('change', (e) => {
-    if (e.target.id === 'srFirstSet') startForm.set = e.target.value;
+    if (e.target.id !== 'srFirstSet') return;
+    startForm.set = e.target.value;
+    // Refresh the "Available sets" preview for the new first set (js/available-sets.js).
+    const box = $('#avPanel');
+    if (box && window.AvailableSets) box.outerHTML = AvailableSets.panel(startForm.set, setOrder(), { preview: true });
   });
 
   document.addEventListener('click', (e) => {
@@ -305,7 +316,7 @@
         break;
       }
       case 'banlist': {
-        if (window.BanHistory) BanHistory.offer(p, p.series.set, false);
+        if (window.BanHistory) BanHistory.offer(p, p.series.set, p.series.banBase === p.series.set, true);
         break;
       }
       case 'ticket': {

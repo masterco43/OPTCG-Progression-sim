@@ -30,11 +30,15 @@ load, the card shows a text version and the pack shows a colored block.
   ban list to the official English list as it was when the first set came out.
   Moving to a set during which Bandai changed the list (bans, unbans, limits,
   banned pairs) opens a dialog to apply those changes, each with a checkbox.
-  Home shows the set's updates with a **Review** link. Dates and changes live in
+  Home shows the set's updates with a **Review / change** link, where any
+  applied change can be unticked (undone) or a skipped one applied later. Dates and changes live in
   `js/banlist-history.js` (`SET_DATES`, `HISTORY`).
 - **Open packs**: every English booster (OP-01 to OP-18), the extra boosters
   (EB-01 to EB-05) and the two Premium Boosters. Open 1, 5, or a 24-pack box.
-  Single packs flip card by card. Starter decks can be added too.
+  Single packs flip card by card. Starter decks can be added too: all 38
+  English starter decks (ST-01 to ST-38), including the reprint decks (ST-11,
+  ST-15 to ST-20, ST-23 to ST-28, ST-31 to ST-36), whose full card lists live in
+  `STARTER_LISTS` in `js/carddb.js`.
   After opening, choose **Add to pool** to keep the cards or **Reroll** to
   throw them away and open the same number of packs again. Nothing is added
   until you choose (starter decks are added right away).
@@ -95,9 +99,3 @@ data or using a different browser starts fresh, so export backups now and then.
 Card data: the MIT-licensed community dataset at
 github.com/nemesis312/OnePieceTCGEngCardList. One Piece and the One Piece Card
 Game belong to their owners; this is an unofficial fan tool for personal use.
-
-## App icon (Windows)
-Double-click **Set app icon (Windows).bat** once. It makes a "Progression Pack Simulator"
-shortcut in this folder with your logo as its icon (double-click it to open the app),
-and gives the folder itself the logo icon. The logo is `img/logo.ico` if you want to
-use it anywhere else.

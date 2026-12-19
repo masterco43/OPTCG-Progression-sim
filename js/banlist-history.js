@@ -119,6 +119,24 @@
     }
   }
 
+  // The state a change replaced, so it can be undone from the Review dialog.
+  //  - list-at-release rows (base): today's official state
+  //  - history rows: the opposite ban/pair state, or the copy limit the card had just before
+  function inverse(ch) {
+    const c = card(ch.id);
+    if (ch.base) {
+      if (ch.kind === 'ban') return Object.assign({}, ch, { on: !!(c && c.banned) });
+      if (ch.kind === 'limit') return Object.assign({}, ch, { n: c && c.maxCount != null ? c.maxCount : 4 });
+      return Object.assign({}, ch, { on: A().DB.pairBans.some(([x, y]) => x === ch.id && y === ch.other) });
+    }
+    if (ch.kind === 'limit') {
+      let n = 4;
+      for (const x of ALL) if (x.kind === 'limit' && x.id === ch.id && x.date < ch.date) n = x.n;
+      return Object.assign({}, ch, { n });
+    }
+    return Object.assign({}, ch, { on: !ch.on });
+  }
+
   /* ---------------- which changes to offer ---------------- */
   function known(ch) { return !!card(ch.id) && (ch.kind !== 'pair' || !!card(ch.other)); }
 
@@ -158,11 +176,13 @@
     for (const [k, [a, b]] of pairs) {
       if (card(a) && card(b)) out.push({ kind: 'pair', id: a, other: b, on: !!want.pair[k], date, base: true });
     }
-    return out.filter((ch) => !inEffect(p, ch));
+    // Rows where the old list differs from today's official one, plus any that differ from the profile now.
+    return out.filter((ch) => !sameAs(ch, inverse(ch)) || !inEffect(p, ch));
   }
+  function sameAs(a, b) { return a.kind === 'limit' ? a.n === b.n : a.on === b.on; }
 
   /* ---------------- dialog ---------------- */
-  let pending = null; // { pid, code, changes: [] }
+  let pending = null; // { pid, code, review, changes: [] }
 
   function fmtDate(d) {
     if (!d) return '';
@@ -176,7 +196,7 @@
     return ch.on ? { t: 'Banned pair', cls: 'ban' } : { t: 'Pair lifted', cls: 'unban' };
   }
 
-  function rowHtml(p, ch, i) {
+  function rowHtml(p, ch, i, review) {
     const c = card(ch.id);
     const other = ch.kind === 'pair' ? card(ch.other) : null;
     const done = inEffect(p, ch);
@@ -185,21 +205,22 @@
     const what = other
       ? `${name}<span class="bh-with">${ch.on ? "can't share a deck with" : 'may share a deck with'}</span><b>${esc(other.name)}</b> <span class="muted">${esc(other.id)}</span>`
       : name;
-    return `<label class="bh-row ${done ? 'done' : ''}">
-      <input type="checkbox" data-bh="${i}" ${done ? 'disabled' : 'checked'}>
+    const on = review ? done : true;
+    return `<label class="bh-row ${done ? 'live' : ''}">
+      <input type="checkbox" data-bh="${i}" data-live="${done ? 1 : 0}" ${on ? 'checked' : ''}>
       <span class="bh-thumbs"><span class="bh-thumb">${A().cardFace(c)}</span>${other ? `<span class="bh-thumb">${A().cardFace(other)}</span>` : ''}</span>
       <span class="bh-what">${what}</span>
       <span class="bh-tag ${l.cls}">${esc(l.t)}</span>
-      ${done ? '<span class="bh-already muted small">Already in effect</span>' : ''}
+      <span class="bh-already small">${done ? 'In effect' : 'Not applied'}</span>
     </label>`;
   }
 
-  function groupHtml(p, changes, offset, noDates) {
+  function groupHtml(p, changes, offset, noDates, review) {
     const byDate = [];
     changes.forEach((ch, i) => {
       let g = byDate.find((x) => x.date === ch.date);
       if (!g) byDate.push(g = { date: ch.date, note: ch.note, rows: [] });
-      g.rows.push(rowHtml(p, ch, offset + i));
+      g.rows.push(rowHtml(p, ch, offset + i, review));
     });
     if (noDates) return `<div class="bh-group">${byDate.map((g) => g.rows.join('')).join('')}</div>`;
     return byDate.map((g) => `<div class="bh-group">
@@ -209,8 +230,9 @@
   }
 
   // Open the dialog for a set. withBaseline: also offer to match the list as of the set's release.
-  // Returns false (and opens nothing) when there is nothing to offer.
-  function offer(p, code, withBaseline) {
+  // review: opened from Home's Review link. Ticks then show what is in effect now, and unticking an
+  // applied change undoes it for this profile. Returns false (and opens nothing) when there is nothing to offer.
+  function offer(p, code, withBaseline, review) {
     const DB = A().DB;
     const order = Series.setOrder();
     const set = DB.sets[code];
@@ -218,28 +240,30 @@
     const base = withBaseline ? baselineFor(p, code, order) : [];
     const during = changesDuring(code, order);
     if (!base.length && !during.length) return false;
-    pending = { pid: p.id, code, changes: base.concat(during) };
-    const todo = pending.changes.filter((ch) => !inEffect(p, ch)).length;
+    pending = { pid: p.id, code, review: !!review, changes: base.concat(during) };
 
     A().openModal(`<button class="close" data-action="close-modal" aria-label="Close">×</button>
       <h3>⛔ Official ban list: ${esc(set.label)} ${esc(set.name)}</h3>
-      <p class="muted small">Pick the changes to apply to <b>${esc(p.name)}</b>'s decks. They only change this profile. You can review them again from Home.</p>
+      <p class="muted small">${review
+        ? `Ticked changes are in effect for <b>${esc(p.name)}</b>. Tick or untick any of them and save: unticking an applied change puts that card back how it was before. Only this profile changes.`
+        : `Pick the changes to apply to <b>${esc(p.name)}</b>'s decks. They only change this profile. You can change them later from Home with <b>Review</b>.`}</p>
       ${base.length ? `<div class="bh-section">
         <h4>The list when ${esc(set.label)} came out${SET_DATES[code] ? ` (${esc(fmtDate(SET_DATES[code]))})` : ''}</h4>
         <p class="muted small">Today's official list is newer than this set. These changes put ${esc(p.name)}'s list back to how it was then.</p>
-        ${groupHtml(p, base, 0, true)}
+        ${groupHtml(p, base, 0, true, review)}
       </div>` : ''}
       ${during.length ? `<div class="bh-section">
         <h4>Updates while ${esc(set.label)} was the newest set</h4>
-        ${groupHtml(p, during, base.length)}
+        ${groupHtml(p, during, base.length, false, review)}
       </div>` : ''}
       <div class="row end bh-actions">
         <button class="btn small linkish-btn" data-bh-all="1">Select all</button>
         <button class="btn small linkish-btn" data-bh-all="0">Select none</button>
         <span class="bh-spacer"></span>
-        <button class="btn" data-bh-act="skip">Not now</button>
-        <button class="btn primary" data-bh-act="apply" ${todo ? '' : 'disabled'}>Apply selected</button>
+        <button class="btn" data-bh-act="skip">${review ? 'Cancel' : 'Not now'}</button>
+        <button class="btn primary" data-bh-act="apply">Apply selected</button>
       </div>`, 'wide bh-modal');
+    rowNotes();
     updateCount();
     return true;
   }
@@ -247,9 +271,13 @@
   function updateCount() {
     const btn = document.querySelector('[data-bh-act="apply"]');
     if (!btn) return;
-    const n = document.querySelectorAll('input[data-bh]:checked:not(:disabled)').length;
-    btn.disabled = !n;
-    btn.textContent = n ? `Apply ${n} change${n === 1 ? '' : 's'}` : 'Apply selected';
+    const boxes = Array.from(document.querySelectorAll('input[data-bh]'));
+    const add = boxes.filter((x) => x.checked && x.dataset.live !== '1').length;
+    const undo = boxes.filter((x) => !x.checked && x.dataset.live === '1').length;
+    btn.disabled = !add && !undo;
+    btn.textContent = !add && !undo ? (pending && pending.review ? 'No changes' : 'Apply selected')
+      : !undo ? `Apply ${add} change${add === 1 ? '' : 's'}`
+        : `Save (${[add ? `${add} to apply` : '', `${undo} to undo`].filter(Boolean).join(', ')})`;
   }
 
   function record(p, code, status) {
@@ -257,12 +285,23 @@
     p.series.banOffers[code] = status;
   }
 
-  document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('input[data-bh]')) updateCount(); });
+  // Each row's note follows its tick: In effect / Will be undone / Will be applied / Not applied.
+  function rowNotes() {
+    document.querySelectorAll('input[data-bh]').forEach((x) => {
+      const note = x.closest('.bh-row') && x.closest('.bh-row').querySelector('.bh-already');
+      if (!note) return;
+      const live = x.dataset.live === '1';
+      note.textContent = live ? (x.checked ? 'In effect' : 'Will be undone') : (x.checked ? 'Will be applied' : 'Not applied');
+      note.classList.toggle('pending', live !== x.checked);
+    });
+  }
+  document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('input[data-bh]')) { rowNotes(); updateCount(); } });
   document.addEventListener('click', (e) => {
     const all = e.target.closest('[data-bh-all]');
     if (all) {
       e.preventDefault();
-      document.querySelectorAll('input[data-bh]:not(:disabled)').forEach((x) => { x.checked = all.dataset.bhAll === '1'; });
+      document.querySelectorAll('input[data-bh]').forEach((x) => { x.checked = all.dataset.bhAll === '1'; });
+      rowNotes();
       updateCount();
       return;
     }
@@ -271,18 +310,24 @@
     const p = A().profile();
     if (!p || p.id !== pending.pid) { A().closeModal(); pending = null; return; }
     if (a.dataset.bhAct === 'skip') {
-      record(p, pending.code, p.series.banOffers && p.series.banOffers[pending.code] === 'applied' ? 'applied' : 'skipped');
+      if (!pending.review) record(p, pending.code, p.series.banOffers && p.series.banOffers[pending.code] === 'applied' ? 'applied' : 'skipped');
       A().closeModal();
       A().persist(); A().render();
       pending = null;
       return;
     }
-    const picked = Array.from(document.querySelectorAll('input[data-bh]:checked:not(:disabled)')).map((x) => pending.changes[Number(x.dataset.bh)]);
-    for (const ch of picked) apply(p, ch);
-    record(p, pending.code, 'applied');
+    let added = 0, undone = 0;
+    document.querySelectorAll('input[data-bh]').forEach((x) => {
+      const ch = pending.changes[Number(x.dataset.bh)];
+      const live = inEffect(p, ch);
+      if (x.checked && !live) { apply(p, ch); added++; }
+      else if (!x.checked && live) { apply(p, inverse(ch)); undone++; }
+    });
+    record(p, pending.code, pending.changes.some((ch) => inEffect(p, ch)) ? 'applied' : 'skipped');
     A().closeModal();
     A().persist(); A().render();
-    A().toast(`Applied ${picked.length} ban list change${picked.length === 1 ? '' : 's'} for ${p.name}.`);
+    const parts = [added ? `applied ${added}` : '', undone ? `undid ${undone}` : ''].filter(Boolean).join(' and ');
+    A().toast(`Ban list for ${p.name}: ${parts} change${added + undone === 1 ? '' : 's'}.`);
     pending = null;
   });
 
@@ -291,7 +336,8 @@
     const order = Series.setOrder();
     const during = changesDuring(code, order);
     const status = (p.series && p.series.banOffers && p.series.banOffers[code]) || '';
-    return { count: during.length, open: during.filter((ch) => !inEffect(p, ch)).length, status, dates: Array.from(new Set(during.map((ch) => ch.date))).map(fmtDate) };
+    const base = p.series && p.series.banBase === code ? baselineFor(p, code, order).length : 0;
+    return { count: during.length, base, open: during.filter((ch) => !inEffect(p, ch)).length, status, dates: Array.from(new Set(during.map((ch) => ch.date))).map(fmtDate) };
   }
 
   window.BanHistory = { offer, summary, activePairs, limitFor, changesDuring, baselineFor, setForDate, SET_DATES, HISTORY };

@@ -137,3 +137,7 @@ button.pw-pick[disabled] { cursor: default; opacity: .45; }
 .pw-ss-opt.active { background: var(--c-secondary); color: var(--c-on-secondary); }
 .pw-ss-opt.sel:not(.active) { color: var(--c-secondary); font-weight: 700; }
 .pw-ss-none { padding: var(--g-sm) var(--g-md); }
+
+/* Card preview before a wheel pick is added */
+.pw-preview .detail-img { max-width: 340px; }
+.pw-preview-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }

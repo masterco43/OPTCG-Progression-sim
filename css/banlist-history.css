@@ -8,7 +8,9 @@
 .bh-row { display: flex; align-items: center; gap: var(--g-md, 12px); padding: 6px 10px; border-radius: 10px;
   background: var(--c-container, #16233b); border: 1px solid var(--c-outline-variant, #333); cursor: pointer; }
 .bh-row:hover { border-color: var(--c-outline, #666); }
-.bh-row.done { opacity: .55; cursor: default; }
+.bh-row.live { border-color: rgba(100, 218, 189, .35); }
+.bh-row.live .bh-already { color: var(--c-tertiary, #64dabd); }
+.bh-row:not(.live) .bh-already { color: var(--c-on-surface-variant, #aaa); }
 .bh-row input { width: 18px; height: 18px; flex: none; accent-color: var(--c-tertiary, #64dabd); }
 .bh-thumbs { display: flex; gap: 4px; flex: none; }
 .bh-thumb { position: relative; width: 40px; aspect-ratio: 600 / 838; display: block; }
@@ -30,3 +32,4 @@
 .sr-banline.new, .sr-banline.skipped { border-color: rgba(241, 191, 79, .5); }
 .sr-banline.new .sr-ban-state { color: var(--c-secondary, #f1bf4f); font-weight: 600; }
 .sr-banline.applied .sr-ban-state { color: var(--c-tertiary, #64dabd); }
+.bh-row .bh-already.pending { color: var(--c-secondary, #f1bf4f) !important; font-weight: 600; }
