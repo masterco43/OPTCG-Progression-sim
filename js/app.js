@@ -176,6 +176,7 @@
                        <button class="btn" type="submit">packs</button>
                      </form>
                      <label class="check"><input type="checkbox" id="animToggle" ${state.settings.animate ? 'checked' : ''}> Flip cards one by one</label>`}
+                <button class="btn" data-sv="open" data-set="${esc(set.code)}" title="See every card in this set by rarity">View set</button>
               </div>
             </div>
           </div>

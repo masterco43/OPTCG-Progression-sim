@@ -1,0 +1,10 @@
+/* "View set" modal on Open packs (js/set-view.js) */
+.sv-modal .sv-jump { position: sticky; top: calc(-1 * var(--g-xl, 1.4rem)); z-index: 2; background: var(--c-low, var(--panel)); padding: .5rem 0; margin: 0 0 .5rem; }
+.sv-jump .chip { cursor: pointer; }
+.sv-jump .sv-n { opacity: .7; font-variant-numeric: tabular-nums; margin-left: .2em; }
+.sv-sec { margin: 0 0 1.2rem; scroll-margin-top: 3rem; }
+.sv-sec h4 { display: flex; align-items: center; gap: .5rem; margin: .8rem 0 .6rem; }
+.sv-card { cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.sv-card.sv-missing .tile-art { opacity: .7; filter: grayscale(.35); }
+.sv-card.sv-missing:hover .tile-art, .sv-card.sv-missing:focus-visible .tile-art { opacity: 1; filter: none; }
+.pack-actions [data-sv="open"] { margin-left: auto; }
