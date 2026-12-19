@@ -1,0 +1,32 @@
+/* Official ban list history dialog (js/banlist-history.js) and its line on Home. */
+
+.bh-modal h4 { margin: var(--g-md, 12px) 0 var(--g-xs, 4px); font-size: 15px; }
+.bh-section + .bh-section { margin-top: var(--g-lg, 16px); padding-top: var(--g-md, 12px); border-top: 1px solid var(--c-outline-variant, #333); }
+.bh-section > p { margin: 0 0 var(--g-sm, 8px); }
+.bh-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--g-md, 12px); }
+.bh-date { font-weight: 600; color: var(--c-secondary, #f1bf4f); margin: var(--g-xs, 4px) 0 2px; }
+.bh-row { display: flex; align-items: center; gap: var(--g-md, 12px); padding: 6px 10px; border-radius: 10px;
+  background: var(--c-container, #16233b); border: 1px solid var(--c-outline-variant, #333); cursor: pointer; }
+.bh-row:hover { border-color: var(--c-outline, #666); }
+.bh-row.done { opacity: .55; cursor: default; }
+.bh-row input { width: 18px; height: 18px; flex: none; accent-color: var(--c-tertiary, #64dabd); }
+.bh-thumbs { display: flex; gap: 4px; flex: none; }
+.bh-thumb { position: relative; width: 40px; aspect-ratio: 600 / 838; display: block; }
+.bh-thumb .face { border-radius: 4px; box-shadow: none; }
+.bh-thumb .fallback { display: none !important; }
+.bh-what { flex: 1; min-width: 0; line-height: 1.35; }
+.bh-with { display: block; font-size: 12px; color: var(--c-on-surface-variant, #aaa); }
+.bh-tag { flex: none; font: 600 12px/18px var(--f-mono, monospace); padding: 1px 8px; border-radius: 9999px; white-space: nowrap; }
+.bh-tag.ban { background: var(--c-error-container, #4a1822); color: var(--c-error, #ffb4ab); }
+.bh-tag.unban { background: rgba(100, 218, 189, .14); color: var(--c-tertiary, #64dabd); }
+.bh-tag.limit { background: rgba(241, 191, 79, .14); color: var(--c-secondary, #f1bf4f); }
+.bh-already { flex: none; }
+.bh-actions { display: flex; align-items: center; flex-wrap: wrap; position: sticky; bottom: calc(-1 * var(--g-xl, 20px)); background: inherit; padding: var(--g-sm, 8px) 0; }
+.bh-spacer { flex: 1; }
+@media (max-width: 560px) { .bh-row { flex-wrap: wrap; } .bh-what { flex-basis: 60%; } }
+
+.sr-banline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--g-sm, 8px); font-size: 13px; padding: 6px 12px;
+  border-radius: 10px; border: 1px solid var(--c-outline-variant, #333); background: var(--c-container, #16233b); max-width: 640px; }
+.sr-banline.new, .sr-banline.skipped { border-color: rgba(241, 191, 79, .5); }
+.sr-banline.new .sr-ban-state { color: var(--c-secondary, #f1bf4f); font-weight: 600; }
+.sr-banline.applied .sr-ban-state { color: var(--c-tertiary, #64dabd); }

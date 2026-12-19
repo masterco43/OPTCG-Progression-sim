@@ -1,0 +1,56 @@
+/* SweetAlert2 dialogs, themed to match css/theme.css.
+   Used for confirmations and name prompts (see confirmModal / promptModal in js/app.js). */
+.swal2-container.swal2-backdrop-show { background: rgba(0, 0, 0, .75); }
+.swal2-popup.gl-swal {
+  background: var(--c-low);
+  color: var(--c-on-surface);
+  border: 1px solid var(--c-outline-variant);
+  border-radius: var(--r-lg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+  width: min(92vw, 420px);
+  padding: var(--g-xl) var(--g-xl) var(--g-lg);
+  font-family: var(--f-body);
+}
+.gl-swal .swal2-title {
+  font-family: var(--f-head);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--c-on-surface);
+  padding: var(--g-sm) 0 0;
+}
+.gl-swal .swal2-html-container {
+  color: var(--c-on-surface-variant);
+  font-size: 14px;
+  line-height: 21px;
+  margin: var(--g-md) 0 0;
+  padding: 0;
+}
+.gl-swal .swal2-icon { margin: var(--g-sm) auto 0; transform: scale(.8); }
+.gl-swal .swal2-icon.swal2-warning { border-color: var(--c-secondary); color: var(--c-secondary); }
+.gl-swal .swal2-icon.swal2-question { border-color: var(--c-tertiary); color: var(--c-tertiary); }
+.gl-swal .swal2-actions { gap: var(--g-sm); margin-top: var(--g-xl); }
+.gl-swal .swal2-actions .btn { margin: 0; min-width: 104px; padding: var(--g-sm) var(--g-lg); font-size: 14px; }
+.gl-swal .swal2-actions .btn.danger { background: var(--c-primary-container); color: #fff; border-color: transparent; }
+.gl-swal .swal2-actions .btn.danger:hover { background: #e04746; }
+.gl-swal .swal2-input {
+  width: auto;
+  margin: var(--g-lg) 0 0;
+  height: 42px;
+  background: var(--c-lowest);
+  color: var(--c-on-surface);
+  border: 1px solid var(--c-outline-variant);
+  border-radius: var(--r);
+  font-family: var(--f-body);
+  font-size: 15px;
+  box-shadow: none;
+}
+.gl-swal .swal2-input:focus { border-color: var(--c-secondary); box-shadow: 0 0 0 1px var(--c-secondary); }
+.gl-swal .swal2-validation-message {
+  background: var(--c-error-container);
+  color: var(--c-on-error-container);
+  margin: var(--g-md) 0 0;
+  border-radius: var(--r);
+  font-size: 13px;
+}
+.gl-swal .swal2-validation-message::before { background-color: var(--c-error); color: var(--c-error-container); }
