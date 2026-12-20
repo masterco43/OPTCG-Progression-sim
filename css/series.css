@@ -90,6 +90,8 @@
 .sr-stop.done::before, .sr-stop.now::before { background: var(--c-tertiary-container); }
 .sr-stop-dot { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--f-mono); background: var(--c-container); border: 2px solid var(--c-outline-variant); color: var(--c-on-surface-variant); }
 .sr-stop.done .sr-stop-dot { background: var(--c-tertiary-container); border-color: var(--c-tertiary-container); color: var(--c-on-tertiary-container); }
+.sr-stop.done.lost .sr-stop-dot { background: #D93F4C; border-color: #D93F4C; color: #fff; font-size: 14px; }
+.sr-stop.done.lost .sr-stop-rec { color: #FF8A8A; }
 .sr-stop.now .sr-stop-dot { background: var(--c-secondary); border-color: var(--c-secondary); color: var(--c-on-secondary); box-shadow: 0 0 0 4px rgba(241, 191, 79, .25); }
 .sr-stop-code { font: 600 11px/14px var(--f-mono); color: var(--c-on-surface-variant); white-space: nowrap; }
 .sr-stop.now .sr-stop-code { color: var(--c-secondary); }

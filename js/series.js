@@ -197,8 +197,9 @@
               const st = i < idx ? 'done' : i === idx ? 'now' : 'todo';
               const r = recordFor(s, c);
               const played = r.w + r.l;
-              return `<div class="sr-stop ${st}" role="listitem" title="${esc(DB.sets[c].label)} ${esc(DB.sets[c].name)}">
-                <span class="sr-stop-dot">${st === 'done' ? '✓' : i + 1}</span>
+              const lost = st === 'done' && r.l > r.w; // more losses than wins: red X instead of the green check
+              return `<div class="sr-stop ${st}${lost ? ' lost' : ''}" role="listitem" title="${esc(DB.sets[c].label)} ${esc(DB.sets[c].name)}${lost ? ' (lost)' : ''}">
+                <span class="sr-stop-dot">${st === 'done' ? (lost ? '✕' : '✓') : i + 1}</span>
                 <span class="sr-stop-code">${esc(DB.sets[c].label)}</span>
                 <span class="sr-stop-rec">${st === 'todo' ? '' : played ? `${r.w}–${r.l}` : '0–0'}</span>
               </div>`;

@@ -231,7 +231,7 @@
   function renderOpenResult() {
     const o = ui.lastOpen;
     if (!o || o.set !== ui.packSet) {
-      return `<div class="empty-state"><div class="big">🏴‍☠️</div><p>Pick a set and open some packs. After opening, choose to add the cards to this profile's card pool or reroll.</p></div>`;
+      return `<div class="empty-state"><div class="big">🏴‍☠️</div><p>Pick a set and open some packs. After opening, choose to add the cards to this profile's card pool, reroll, or discard them with ✕.</p></div>`;
     }
     const flat = o.packs.flat();
     const hits = flat.map((p, i) => [p, i]).filter(([p]) => isHit(p));
@@ -265,13 +265,16 @@
     if (o.kind !== 'starter') {
       html += pending
         ? `<div class="keep-bar pending">
-            <span>These cards are <b>not in your pool yet</b>. Keep them, or reroll to open ${packWord} again.</span>
+            <span>These cards are <b>not in your pool yet</b>. Keep them, reroll to open ${packWord} again, or ✕ to discard them.</span>
             <span class="keep-actions">
               <button class="btn primary" data-action="keep-pull">Add to pool</button>
               ${rerollButton()}
+              <button class="btn discard-pull" data-action="discard-pull" title="Discard these cards without adding them to your pool" aria-label="Discard these cards">✕</button>
             </span>
           </div>`
-        : `<div class="keep-bar kept"><span>✓ Added to ${esc(profile().name)}'s card pool.</span></div>`;
+        : o.status === 'discarded'
+          ? `<div class="keep-bar discarded"><span>✕ Discarded. These cards were not added to ${esc(profile().name)}'s card pool.</span></div>`
+          : `<div class="keep-bar kept"><span>✓ Added to ${esc(profile().name)}'s card pool.</span></div>`;
     }
     if (single) {
       html += `<div class="pack-grid">${o.packs[0].map((p, i) => pullTile(p, i, { flip })).join('')}</div>`;
@@ -351,6 +354,21 @@
     persist();
     ui.packSet = o.set;
     doOpen(o.n);
+  }
+
+  // Throw the opened cards away without adding them to the pool (no reroll ticket spent).
+  function discardPull() {
+    const o = ui.lastOpen;
+    if (!o || o.status !== 'pending') return;
+    const count = o.packs.flat().length;
+    confirmModal('Discard these cards?', `The ${count} cards you just opened will NOT be added to ${profile().name}'s card pool. This can't be undone.`, 'Discard cards', () => {
+      if (ui.lastOpen !== o || o.status !== 'pending') return;
+      o.status = 'discarded';
+      o.stage = null;
+      o.revealed = new Set(o.packs.flat().map((x, i) => i));
+      render();
+      toast(`Discarded ${count} cards`);
+    });
   }
 
   function doStarter() {
@@ -932,6 +950,7 @@
       case 'open-starter': doStarter(); break;
       case 'keep-pull': keepPull(); break;
       case 'reroll-pull': rerollPull(); break;
+      case 'discard-pull': discardPull(); break;
       case 'flip': flipTile(a); break;
       case 'reveal-all': {
         const tiles = $$('.pull.down');
