@@ -634,3 +634,14 @@ main:has(> #view-packs.active) { padding: 0; max-width: none; }
 
 /* Cards whose effect allows any number of copies in a deck */
 .tile .tile-tags > span.qty.any-number { background: var(--c-secondary); color: var(--c-on-secondary); font-weight: 600; }
+
+/* Deck builder trackers */
+.tracker-title { font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--c-on-surface-variant); margin: var(--g-md) 0 var(--g-xs); }
+.tracker-title .muted { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.counter-tracker { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: var(--g-xs); margin-bottom: var(--g-lg); }
+.ctr-stat { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: var(--r-md); background: var(--c-surface, rgba(255,255,255,.04)); border: 1px solid var(--c-outline-variant); font-variant-numeric: tabular-nums; }
+.ctr-stat b { font-family: var(--f-head); font-size: 20px; line-height: 1.1; }
+.ctr-stat span { font-family: var(--f-mono); font-size: 11px; color: var(--c-on-surface-variant); }
+.ctr-stat.c2k b { color: var(--c-secondary); }
+.ctr-stat.c1k b { color: var(--c-tertiary); }
+.ctr-stat.c0 b { color: var(--c-on-surface-variant); }

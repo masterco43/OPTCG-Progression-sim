@@ -16,7 +16,7 @@
     setGroups: {}, // pack list group label -> open (true) / collapsed (false), as the user left it
     pool: { q: '', set: '', colors: [], type: '', rarity: '', show: 'owned', sort: 'number', limit: 120 },
     deckId: null,
-    deckBrowse: { q: '', type: '', cost: '', limit: 90, onlyLeaderColors: true },
+    deckBrowse: { q: '', type: '', cost: '', counter: '', set: '', colors: [], limit: 90, onlyLeaderColors: true },
   };
 
   const profile = () => state.profiles[state.activeId];
@@ -625,13 +625,36 @@
       if (!c) return false;
       if (wantLeader ? c.type !== 'LEADER' : c.type === 'LEADER') return false;
       if (!wantLeader && f.onlyLeaderColors && !c.colors.some((x) => leader.colors.indexOf(x) !== -1)) return false;
-      if (f.type && c.type !== f.type) return false;
+      const colors = deckChipColors(leader);
+      const pickColors = f.colors.filter((x) => colors.indexOf(x) !== -1);
+      if (pickColors.length && !pickColors.some((x) => c.colors.indexOf(x) !== -1)) return false;
+      if (f.set && c.sets.indexOf(f.set) === -1) return false;
+      if (f.type && !wantLeader && c.type !== f.type) return false;
+      if (f.counter !== '' && !wantLeader) {
+        if (f.counter === 'none' ? c.counter > 0 || c.type !== 'CHARACTER' : c.counter !== Number(f.counter)) return false;
+      }
       if (f.cost !== '' && !wantLeader) {
         if (f.cost === '7+' ? !(c.cost >= 7) : c.cost !== Number(f.cost)) return false;
       }
       if (q && !(c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || c.traits.join(' ').toLowerCase().includes(q) || c.effect.toLowerCase().includes(q))) return false;
       return true;
     }).sort((a, b) => ((DB.cards[a].cost ?? -1) - (DB.cards[b].cost ?? -1)) || a.localeCompare(b));
+  }
+
+  // Colors offered as filter chips: the leader's colors while "Leader colors only" is on, otherwise all.
+  function deckChipColors(leader) {
+    return leader && ui.deckBrowse.onlyLeaderColors ? DB.COLOR_ORDER.filter((x) => leader.colors.indexOf(x) !== -1) : DB.COLOR_ORDER.slice();
+  }
+
+  // Sets that hold at least one owned card the browser could show (leaders before a leader is picked).
+  function deckSetOptions(owned, wantLeader) {
+    const have = new Set();
+    for (const id in owned) {
+      const c = DB.cards[id];
+      if (!c || (wantLeader ? c.type !== 'LEADER' : c.type === 'LEADER')) continue;
+      c.sets.forEach((s) => have.add(s));
+    }
+    return CardDB.sortedSets(DB, (s) => have.has(s.code));
   }
 
   function renderDecks() {
@@ -670,24 +693,37 @@
       (groups[t] = groups[t] || []).push(id);
     }
     const curve = new Array(11).fill(0);
-    let counters = 0;
+    // Counter tracker: printed counter on characters only (counter events don't count).
+    const ctr = { 2000: 0, 1000: 0, other: 0, none: 0, total: 0, cards: 0 };
     for (const id in deck.cards) {
       const c = DB.cards[id];
       if (!c) continue;
-      if (c.cost != null) curve[Math.min(10, c.cost)] += deck.cards[id];
-      if (c.counter) counters += deck.cards[id];
+      const k = deck.cards[id];
+      if (c.cost != null) curve[Math.min(10, c.cost)] += k;
+      if (c.type !== 'CHARACTER') continue;
+      if (c.counter > 0) {
+        ctr.cards += k;
+        ctr.total += c.counter * k;
+        if (c.counter === 2000 || c.counter === 1000) ctr[c.counter] += k; else ctr.other += k;
+      } else ctr.none += k;
     }
     const maxCurve = Math.max(1, ...curve);
+    const chipColors = deckChipColors(leader);
+    const setOpts = deckSetOptions(owned, !leader);
+    if (f.set && !setOpts.some((s) => s.code === f.set)) f.set = '';
 
     el.innerHTML = `<div class="decks-layout">
       ${deckList}
       <div class="deck-browser">
         <div class="filters">
           <input type="search" id="deckQ" placeholder="${leader ? 'Search your cards' : 'Search your leaders'}" value="${esc(f.q)}">
+          <select id="deckSet" aria-label="Set"><option value="">All sets</option>${setOpts.map((s) => `<option value="${esc(s.code)}" ${s.code === f.set ? 'selected' : ''}>${esc(s.label)} · ${esc(s.name)}</option>`).join('')}</select>
           ${leader ? `
           <select id="deckType"><option value="">All types</option>${['CHARACTER', 'EVENT', 'STAGE'].map((t) => `<option value="${t}" ${t === f.type ? 'selected' : ''}>${typeLabel(t)}</option>`).join('')}</select>
           <select id="deckCost"><option value="">Any cost</option>${['0', '1', '2', '3', '4', '5', '6', '7+'].map((c) => `<option ${c === f.cost ? 'selected' : ''}>${c}</option>`).join('')}</select>
+          <select id="deckCounter" aria-label="Counter">${[['', 'Any counter'], ['2000', '+2000 counter'], ['1000', '+1000 counter'], ['none', 'No counter']].map(([v, l]) => `<option value="${v}" ${v === f.counter ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="deckColors" ${f.onlyLeaderColors ? 'checked' : ''}> Leader colors only</label>` : ''}
+          ${chipColors.length > 1 ? `<div class="chips">${chipColors.map((c) => `<button class="chip color-${c.toLowerCase()} ${f.colors.indexOf(c) !== -1 ? 'on' : ''}" data-action="deck-color" data-color="${c}">${c}</button>`).join('')}</div>` : ''}
         </div>
         <p class="muted small">${leader ? 'Click a card to add it; right-click to remove. You can use as many copies as you own, up to 4 (cards marked "Any #" have no limit).' : 'Pick a Leader from the leaders you own.'}</p>
         ${browse.length ? `<div class="card-grid small">${browse.slice(0, f.limit).map((id) => {
@@ -711,8 +747,16 @@
             <button class="link small" data-action="clear-leader">Change leader</button></div>`
             : '<div class="muted">No leader chosen</div>'}
         </div>
-        <div class="deck-count ${n === 50 ? 'ok' : ''}"><b>${n}</b>/50 cards · ${counters} with counter</div>
+        <div class="deck-count ${n === 50 ? 'ok' : ''}"><b>${n}</b>/50 cards</div>
+        <div class="tracker-title">Cost curve</div>
         <div class="curve">${curve.map((v, i) => `<div class="bar" title="Cost ${i === 10 ? '10+' : i}: ${v}"><div style="height:${(v / maxCurve * 100).toFixed(0)}%"></div><span>${i === 10 ? '10' : i}</span></div>`).join('')}</div>
+        <div class="tracker-title">Counter <span class="muted">${ctr.cards} card${ctr.cards === 1 ? '' : 's'} · +${ctr.total.toLocaleString()} total</span></div>
+        <div class="counter-tracker">
+          <div class="ctr-stat c2k" title="Characters with a printed +2000 counter"><b>${ctr[2000]}</b><span>+2000</span></div>
+          <div class="ctr-stat c1k" title="Characters with a printed +1000 counter"><b>${ctr[1000]}</b><span>+1000</span></div>
+          ${ctr.other ? `<div class="ctr-stat" title="Characters with another printed counter value"><b>${ctr.other}</b><span>Other</span></div>` : ''}
+          <div class="ctr-stat c0" title="Characters with no printed counter"><b>${ctr.none}</b><span>None</span></div>
+        </div>
         ${['CHARACTER', 'EVENT', 'STAGE', 'UNKNOWN'].filter((t) => groups[t]).map((t) => `
           <div class="deck-group"><div class="group-title">${typeLabel(t)}s <span class="muted">${groups[t].reduce((a, id) => a + deck.cards[id], 0)}</span></div>
           ${groups[t].sort((a, b) => ((DB.cards[a] ? DB.cards[a].cost : 0) - (DB.cards[b] ? DB.cards[b].cost : 0)) || a.localeCompare(b)).map((id) => {
@@ -985,6 +1029,14 @@
       }
       case 'pool-more': ui.pool.limit += 240; renderPool(); break;
       case 'deck-more': ui.deckBrowse.limit += 180; renderDecks(); break;
+      case 'deck-color': {
+        const c = a.dataset.color;
+        const i = ui.deckBrowse.colors.indexOf(c);
+        if (i === -1) ui.deckBrowse.colors.push(c); else ui.deckBrowse.colors.splice(i, 1);
+        ui.deckBrowse.limit = 90;
+        renderDecks();
+        break;
+      }
       case 'new-deck': {
         const d = { id: Store.uid('d'), name: 'Deck ' + (Object.keys(p.decks).length + 1), leader: null, cards: {}, created: Date.now(), updated: Date.now() };
         p.decks[d.id] = d;
@@ -1136,6 +1188,8 @@
       case 'poolSort': ui.pool.sort = t.value; renderPool(); break;
       case 'deckType': ui.deckBrowse.type = t.value; renderDecks(); break;
       case 'deckCost': ui.deckBrowse.cost = t.value; renderDecks(); break;
+      case 'deckCounter': ui.deckBrowse.counter = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
+      case 'deckSet': ui.deckBrowse.set = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
       case 'deckColors': ui.deckBrowse.onlyLeaderColors = t.checked; renderDecks(); break;
       case 'deckName': renderDecks(); break;
       case 'importFile': {
