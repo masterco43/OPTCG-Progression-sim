@@ -1,8 +1,10 @@
-# Progression Pack Simulator
+# <img src="img/logo.png" alt="" width="48" height="48" align="center"> Progression Pack Simulator
 
 A local pack-opening simulator and deckbuilder for the One Piece Card Game.
 Open booster packs, keep what you pull in a card pool, and build decks only
 from cards you own. Each profile keeps its own pool, decks and pull history.
+
+![Home page with a progression series running](img/screenshots/home.jpg)
 
 ## Run it
 
@@ -82,6 +84,35 @@ load, the card shows a text version and the pack shows a colored block.
   to a .json backup and import it again (also how you move to another computer).
 - **Check for new sets** (Profiles page): downloads the latest card list when new
   sets come out.
+
+## Screenshots
+
+**Open packs**: single packs flip card by card, then the whole box waits for
+**Add to pool** or **Reroll**.
+
+![Opening a pack card by card](img/screenshots/packs-flip.jpg)
+![A box opened, waiting to be kept or rerolled](img/screenshots/packs-results.jpg)
+
+**Card pool**, the **+ Add cards** search, and a set's full card list.
+
+![Card pool](img/screenshots/pool.jpg)
+![Adding cards by hand](img/screenshots/add-cards.jpg)
+![Viewing a set](img/screenshots/set-view.jpg)
+
+**Deckbuilder**: build from what you own, with the cost curve and deck checks.
+
+![Deckbuilder](img/screenshots/deckbuilder.jpg)
+
+**Official ban list history**: applying the list as it was when the first set
+came out.
+
+![Ban list changes when a series starts](img/screenshots/banlist.jpg)
+
+**Prize wheel**, **Rules** and **Bracket**.
+
+![Prize wheel after a spin](img/screenshots/wheel-prize.jpg)
+![Rules page](img/screenshots/rules.jpg)
+![Tournament bracket](img/screenshots/bracket.jpg)
 
 ## Pull rates (approximate English booster)
 
