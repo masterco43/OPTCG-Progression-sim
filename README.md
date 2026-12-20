@@ -132,6 +132,10 @@ data or using a different browser starts fresh, so export backups now and then.
 
 ## Credits
 
+Progression series format: the late Alex Cimo (Cimoooooooo). The series and
+the Rules page are based on his Yu-Gi-Oh! progression series format, carried
+over to the One Piece Card Game. Thank you, Cimoooooooo.
+
 Card data: the MIT-licensed community dataset at
 github.com/nemesis312/OnePieceTCGEngCardList. One Piece and the One Piece Card
 Game belong to their owners; this is an unofficial fan tool for personal use.
