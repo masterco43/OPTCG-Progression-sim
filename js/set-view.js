@@ -2,7 +2,8 @@
    A modal that lists every card in the chosen set, grouped by rarity the same way packs are filled
    (CardDB.openPack): Leaders, Commons, Uncommons, Rares, Super Rares, Secret Rares, then the alt-art
    parallels, SP and Treasure Rare prints. Clicking a card opens it big with its stats and effect text
-   (same layout as the prize-wheel card preview); "Back to set" returns to the list where you were. */
+   (same layout as the prize-wheel card preview) with Add to pool / Remove 1 / Ban buttons;
+   "Back to set" returns to the list where you were. */
 (function () {
   'use strict';
 
@@ -86,7 +87,7 @@
     if (body) body.scrollTop = sv.scroll;
   }
 
-  function preview(id, variant) {
+  function preview(id, variant, focus) {
     const app = A();
     const c = app.DB.cards[id];
     if (!c) return;
@@ -97,7 +98,14 @@
     const stat = (l, v) => (v == null || v === '' ? '' : `<div class="stat"><span>${l}</span><b>${esc(v)}</b></div>`);
     const rar = (r) => (r ? `<span class="rar rar-${esc(r)}">${esc(r)}</span>` : '');
     const alt = variant ? `<span class="rar rar-Alt">${variant === c.specialKey && c.specialRarity ? esc(c.specialRarity) : 'Alt art'}</span>` : '';
-    const banned = c.banned ? '<p class="warn">Banned in official play.</p>' : '';
+    const p = app.profile();
+    const houseBan = Store.isHouseBanned(p, id);
+    const lifted = c.banned && Store.isHouseUnbanned(p, id);
+    const banned = c.banned && !lifted;
+    const banNote = banned ? '<p class="warn">Banned in official play. The deckbuilder won\'t let it into a deck unless you unban it for this profile.</p>'
+      : lifted ? '<p class="ok-note">Banned in official play, but you\'ve unbanned it for this profile\'s decks.</p>'
+      : houseBan ? '<p class="warn">On your ban list. The deckbuilder won\'t let it into a deck.</p>' : '';
+    const isBanned = banned || houseBan;
     app.openModal(`<button class="close" data-action="close-modal" aria-label="Close">×</button>
       <div class="detail pw-preview sv-preview">
         <div class="detail-img tile big">${app.cardFace(c, { variant })}</div>
@@ -113,15 +121,49 @@
           </div>
           ${c.traits && c.traits.length ? `<p class="muted">${esc(c.traits.join(' / '))}</p>` : ''}
           ${c.effect ? `<p class="effect">${esc(c.effect)}</p>` : '<p class="muted small">No card text.</p>'}
-          ${banned}
-          <p class="muted small">${n ? `You have ${n} of this print.` : 'Not in this profile\'s pool yet.'}</p>
+          ${banNote}
+          <p class="muted small">${n ? `You have ${n} of this print in ${esc(p.name)}'s pool.` : `Not in ${esc(p.name)}'s pool yet.`}</p>
           <div class="pw-preview-actions">
-            <button class="btn primary" data-sv="back">← Back to set</button>
+            <button class="btn primary" data-sv="add" data-id="${esc(id)}" data-variant="${esc(variant)}">+ Add to pool</button>
+            ${n ? `<button class="btn" data-sv="remove" data-id="${esc(id)}" data-variant="${esc(variant)}">− Remove 1</button>` : ''}
+            <button class="btn ${isBanned ? '' : 'danger'}" data-sv="ban" data-id="${esc(id)}" data-variant="${esc(variant)}">${isBanned ? '✓ Unban this card' : '⛔ Ban this card'}</button>
+            <button class="btn" data-sv="back">← Back to set</button>
           </div>
         </div>
       </div>`, 'wide');
-    const b = $('[data-sv="back"]');
+    const b = $(focus ? `[data-sv="${focus}"]` : '[data-sv="back"]') || $('[data-sv="back"]');
     if (b) b.focus();
+  }
+
+  // Add / remove one copy of this print in the current profile's pool.
+  function changePool(id, variant, delta) {
+    const app = A();
+    const c = app.DB.cards[id];
+    if (!c) return;
+    const coll = app.profile().collection;
+    const k = Store.printKey(id, variant);
+    const n = Math.max(0, (coll[k] || 0) + delta);
+    if (n) coll[k] = n; else delete coll[k];
+    app.persist();
+    app.render();
+    preview(id, variant, delta > 0 ? 'add' : (n ? 'remove' : 'add'));
+    app.toast(delta > 0 ? `Added ${c.name} to ${app.profile().name}'s pool (×${n}).` : `Removed one ${c.name}. ${n ? `×${n} left.` : 'None left.'}`);
+  }
+
+  // Ban or unban for this profile's decks, same as "Ban from my decks" in the card pool.
+  function toggleBan(id, variant) {
+    const app = A();
+    const c = app.DB.cards[id];
+    if (!c) return;
+    const p = app.profile();
+    const banned = (c.banned && !Store.isHouseUnbanned(p, id)) || Store.isHouseBanned(p, id);
+    const on = !banned;
+    Store.setCardBan(p, id, on, !!c.banned);
+    const inDecks = Object.values(p.decks || {}).filter((d) => d.leader === id || (d.cards && d.cards[id])).length;
+    app.persist();
+    app.render();
+    preview(id, variant, 'ban');
+    app.toast(on ? `${c.name} banned from decks.${inDecks ? ` It's still in ${inDecks} deck${inDecks > 1 ? 's' : ''}, flagged until you remove it.` : ''}` : `${c.name} unbanned.`, 3500);
   }
 
   document.addEventListener('click', (e) => {
@@ -131,6 +173,9 @@
     if (act === 'open') open(a.dataset.set || A().ui.packSet);
     else if (act === 'card') preview(a.dataset.id, a.dataset.variant || '');
     else if (act === 'back') { if (sv.code) open(sv.code); }
+    else if (act === 'add') changePool(a.dataset.id, a.dataset.variant || '', 1);
+    else if (act === 'remove') changePool(a.dataset.id, a.dataset.variant || '', -1);
+    else if (act === 'ban') toggleBan(a.dataset.id, a.dataset.variant || '');
     else if (act === 'jump') {
       const body = $('#modal .modal-body');
       const sec = document.getElementById('sv-' + a.dataset.key);

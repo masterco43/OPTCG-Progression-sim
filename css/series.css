@@ -92,7 +92,14 @@
 .sr-stop.done .sr-stop-dot { background: var(--c-tertiary-container); border-color: var(--c-tertiary-container); color: var(--c-on-tertiary-container); }
 .sr-stop.done.lost .sr-stop-dot { background: #D93F4C; border-color: #D93F4C; color: #fff; font-size: 14px; }
 .sr-stop.done.lost .sr-stop-rec { color: #FF8A8A; }
-.sr-stop.now .sr-stop-dot { background: var(--c-secondary); border-color: var(--c-secondary); color: var(--c-on-secondary); box-shadow: 0 0 0 4px rgba(241, 191, 79, .25); }
+.sr-stop.now .sr-stop-dot { background: var(--c-secondary); border-color: var(--c-secondary); color: var(--c-on-secondary); box-shadow: 0 0 0 4px rgba(241, 191, 79, .25); animation: sr-now-pulse 2.4s ease-in-out infinite; }
+/* Active set: the golden glow gently breathes */
+@keyframes sr-now-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(241, 191, 79, .22), 0 0 6px 2px rgba(241, 191, 79, .10); }
+  50% { box-shadow: 0 0 0 7px rgba(241, 191, 79, .38), 0 0 16px 6px rgba(241, 191, 79, .28); }
+}
+@media (prefers-reduced-motion: reduce) { .sr-stop.now .sr-stop-dot { animation: none; } }
+.sr-road { padding-top: 24px; margin-top: calc(var(--g-sm) - 24px); } /* room for the glow, since the road scrolls sideways and clips */
 .sr-stop-code { font: 600 11px/14px var(--f-mono); color: var(--c-on-surface-variant); white-space: nowrap; }
 .sr-stop.now .sr-stop-code { color: var(--c-secondary); }
 .sr-stop-rec { font: 600 11px/14px var(--f-mono); color: var(--c-on-surface); min-height: 14px; }
