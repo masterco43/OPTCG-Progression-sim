@@ -357,7 +357,14 @@
     return normal.concat(specials);
   }
 
-  // Starter deck: the leader(s) once, every other card 4 times (real lists vary).
+  // Copies of each card in a starter deck. Bandai's English site doesn't publish per-card
+  // counts, so: Leader x1, Rare / Super Rare (and Secret Rare) x2, lower rarities x4.
+  function starterCopies(card) {
+    if (card.type === 'LEADER') return 1;
+    return ['R', 'SR', 'SEC'].indexOf(card.rarity) !== -1 ? 2 : 4;
+  }
+
+  // Starter deck: see starterCopies for how many of each card.
   // Reprint decks give the alternate-art prints they come with (set.prints).
   function openStarter(db, code) {
     const set = db.sets[code];
@@ -365,7 +372,7 @@
     const out = [];
     for (const id of set.ids) {
       const c = db.cards[id];
-      const n = c.type === 'LEADER' ? 1 : 4;
+      const n = starterCopies(c);
       const variant = prints[id] || '';
       for (let i = 0; i < n; i++) out.push({ id, variant, rarity: c.rarity, special: variant ? 'parallel' : '' });
     }
@@ -384,5 +391,5 @@
     return { version: manifest.cardDbVersion || new Date().toISOString().slice(0, 10), cards, restrictions };
   }
 
-  window.CardDB = { EXTRA_CARDS, build, sortedSets, openPack, openStarter, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
+  window.CardDB = { EXTRA_CARDS, build, sortedSets, openPack, openStarter, starterCopies, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
 })();

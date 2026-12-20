@@ -140,15 +140,16 @@
   const isStarterSet = (code) => CardDB.kindOf(code || '') === 'starter';
 
   /* ---------------- "Available sets only" ---------------- */
-  // A per-profile switch (p.wheelAvailOnly). While it's on and a series is running, every card the wheel lets a
+  // A per-profile switch (p.wheelAvailOnly; on unless set to false, so on by default). While it's on and a series is running, every card the wheel lets a
   // player pick (rarity prizes, Starter deck card, and "Other: any card") must be in a booster set or starter deck
   // that was out by the series' current set: the same list as Home's "Available sets" (js/available-sets.js).
   // Promos have no release dates in the app, so Promo prizes are not limited.
   let scopeCache = null;
+  const limitOn = (p) => !!p && p.wheelAvailOnly !== false;
   function seriesSet(p) { return window.Series && Series.currentSet ? Series.currentSet(p) : ''; }
   function limitScope() {
     const p = profile();
-    if (!p || !p.wheelAvailOnly || !window.AvailableSets) return null;
+    if (!p || !limitOn(p) || !window.AvailableSets) return null;
     const code = seriesSet(p);
     if (!code || !A().DB.sets[code]) return null;
     const DB = A().DB;
@@ -795,7 +796,7 @@
 
   // "Available sets only" switch in the page header. Saved on the profile.
   function limitButton(p) {
-    const on = !!p.wheelAvailOnly;
+    const on = limitOn(p);
     const sc = limitScope();
     const title = !on ? 'Off: card prizes can be any card. Click to allow only sets out by your current series set.'
       : sc ? `On: card prizes only from sets and starter decks out by ${A().DB.sets[sc.code].label}. Click to turn off.`
@@ -809,7 +810,7 @@
     return `<p class="pw-limit-note small">📅 Only sets and starter decks out by <b>${esc(A().DB.sets[sc.code].label)}</b> (${sc.boosters} set${sc.boosters === 1 ? '' : 's'}, ${sc.starters} starter deck${sc.starters === 1 ? '' : 's'}). Turn off "Available sets only" on the Prize wheel page to pick from every card.</p>`;
   }
   function limitBanner(p) {
-    if (!p.wheelAvailOnly) return '';
+    if (!limitOn(p)) return '';
     const sc = limitScope();
     return sc ? `<p class="pw-limit-note small">📅 <b>Available sets only</b> is on: card prizes come only from the ${sc.boosters} set${sc.boosters === 1 ? '' : 's'} and ${sc.starters} starter deck${sc.starters === 1 ? '' : 's'} out by <b>${esc(A().DB.sets[sc.code].label)}</b> (see Available sets on Home). Promos aren't limited.</p>`
       : '<p class="pw-limit-note small">📅 <b>Available sets only</b> is on, but no series is running, so every set is allowed. Start a series on Home to use it.</p>';
@@ -876,7 +877,7 @@
     else if (act === 'pick-back') pickBack();
     else if (st.spinning) return;
     else if (act === 'limit') {
-      p.wheelAvailOnly = !p.wheelAvailOnly;
+      p.wheelAvailOnly = !limitOn(p);
       A().persist(); render();
       const b = $('[data-pw="limit"]');
       if (b) b.focus();

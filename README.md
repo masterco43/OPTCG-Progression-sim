@@ -90,8 +90,9 @@ time), 1 hit slot (SR about 1 in 3 packs, SEC about 1 per box, otherwise Rare).
 About 2 alt-art parallels per box, SP cards about 1 per 6 boxes, TR rarer still.
 Edit `PACK_RULES` in `js/carddb.js` to change them.
 
-Starter decks add the leader plus 4 copies of each other card in the set, since
-the data doesn't include exact starter decklists.
+Starter decks add the leader once, 2 copies of each Rare and Super Rare, and 4 of
+each lower-rarity card, since Bandai doesn't publish exact starter decklists.
+Edit `starterCopies` in `js/carddb.js` to change this.
 
 ## Where data is saved
 

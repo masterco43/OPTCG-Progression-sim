@@ -166,7 +166,7 @@
               <div class="pack-actions">
                 ${set.kind === 'starter'
                   ? `<button class="btn primary" data-action="open-starter">Add starter deck</button>
-                     <span class="muted small">Adds the leader plus 4 copies of every other card (real decklists vary).</span>`
+                     <span class="muted small">Adds the leader, 2 copies of each Rare and Super Rare, and 4 of each lower-rarity card.</span>`
                   : `<button class="btn primary" data-action="open" data-n="1">Open 1 pack</button>
                      <button class="btn" data-action="open" data-n="12">Open 12</button>
                      <button class="btn" data-action="open" data-n="${CardDB.PACK_RULES.packsPerBox}">Open a box (${CardDB.PACK_RULES.packsPerBox})</button>
