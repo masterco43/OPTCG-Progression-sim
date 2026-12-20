@@ -33,6 +33,11 @@
     CardSets: 'Pack Battle participation prize (rainbow promo Leader)',
   }];
 
+  // Cards whose effect lets a deck run any number of copies, so the 4-copy limit doesn't apply.
+  // Listed by number, and any other card whose text says so is caught by ANY_NUMBER_RE.
+  const ANY_NUMBER_IDS = ['OP01-075', 'OP08-072', 'OP16-042', 'OP18-093']; // Pacifista, Biscuit Warrior, Prisoner of Impel Down, Sleeptids
+  const ANY_NUMBER_RE = /you may have any number of this card in your deck/i;
+
   function kindOf(code) {
     if (/^OP\d/.test(code)) return 'booster';
     if (/^EB\d/.test(code)) return 'extra';
@@ -196,6 +201,10 @@
         const s = ensureSet(prefix);
         if (!s.name) s.name = nm;
       }
+      if (ANY_NUMBER_IDS.indexOf(id) !== -1 || ANY_NUMBER_RE.test(card.effect)) {
+        card.anyNumber = true;
+        card.maxCount = Infinity;
+      }
       for (const code of membership) ensureSet(code).ids.push(id);
       cards[id] = card;
     }
@@ -221,7 +230,7 @@
       const id = String(r.CardNum || '').replace('#', '');
       if (!cards[id]) continue;
       if (r.Banned) cards[id].banned = true;
-      if (r.MaxCount != null) cards[id].maxCount = r.MaxCount;
+      if (r.MaxCount != null && !cards[id].anyNumber) cards[id].maxCount = r.MaxCount;
       if (r.BanCategory === 'Banned Pair Cards') {
         const k = r.EffectiveDate;
         (pairs[k] = pairs[k] || []).push({ id, sub: r.BanSubCategory });
@@ -391,5 +400,5 @@
     return { version: manifest.cardDbVersion || new Date().toISOString().slice(0, 10), cards, restrictions };
   }
 
-  window.CardDB = { EXTRA_CARDS, build, sortedSets, openPack, openStarter, starterCopies, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
+  window.CardDB = { EXTRA_CARDS, ANY_NUMBER_IDS, build, sortedSets, openPack, openStarter, starterCopies, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
 })();

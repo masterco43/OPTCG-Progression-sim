@@ -631,3 +631,6 @@ main:has(> #view-packs.active) { padding: 0; max-width: none; }
 .keep-actions .btn.discard-pull { min-width: 40px; padding-left: 0; padding-right: 0; justify-content: center; font-weight: 700; color: var(--c-error); border-color: rgba(255, 180, 171, .45); }
 .keep-actions .btn.discard-pull:hover { background: var(--c-error-container); color: var(--c-on-error-container); border-color: var(--c-error); }
 .keep-bar.discarded { color: var(--c-error); border-color: rgba(255, 180, 171, .35); }
+
+/* Cards whose effect allows any number of copies in a deck */
+.tile .tile-tags > span.qty.any-number { background: var(--c-secondary); color: var(--c-on-secondary); font-weight: 600; }

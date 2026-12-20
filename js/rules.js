@@ -34,7 +34,7 @@
       title: '2. Build only from your own pool',
       sub: 'Your pulls are your card pool',
       items: [
-        'Build a legal **1 Leader + 50-card deck** using only cards you own: **4 copies** at most per card number, and every card must match your Leader\'s colors. The Deckbuilder checks this for you.',
+        'Build a legal **1 Leader + 50-card deck** using only cards you own: **4 copies** at most per card number (except cards whose effect allows any number, such as Pacifista, Biscuit Warrior, Prisoner of Impel Down and Sleeptids), and every card must match your Leader\'s colors. The Deckbuilder checks this for you.',
         'Use the **ban list that applied when the current set came out**. A card that was banned later is still legal until the series reaches that date. Open the card and use **Unban for my decks** to allow it, or **Ban from my decks** to put one back.',
         'Use **+ Add cards** only for rewards won in the series (wheel prizes, loser packs, promos). It is not for buying singles.',
         'Netdecking won\'t help much: build around what you actually pulled.',

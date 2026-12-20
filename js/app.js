@@ -689,7 +689,7 @@
           <select id="deckCost"><option value="">Any cost</option>${['0', '1', '2', '3', '4', '5', '6', '7+'].map((c) => `<option ${c === f.cost ? 'selected' : ''}>${c}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="deckColors" ${f.onlyLeaderColors ? 'checked' : ''}> Leader colors only</label>` : ''}
         </div>
-        <p class="muted small">${leader ? 'Click a card to add it; right-click to remove. You can use as many copies as you own, up to 4.' : 'Pick a Leader from the leaders you own.'}</p>
+        <p class="muted small">${leader ? 'Click a card to add it; right-click to remove. You can use as many copies as you own, up to 4 (cards marked "Any #" have no limit).' : 'Pick a Leader from the leaders you own.'}</p>
         ${browse.length ? `<div class="card-grid small">${browse.slice(0, f.limit).map((id) => {
           const c = DB.cards[id];
           const inDeck = leader ? (deck.cards[id] || 0) : 0;
@@ -697,7 +697,7 @@
           const full = leader && inDeck >= cap;
           return `<div class="tile ${full ? 'maxed' : ''} ${banClass(c)}" data-action="${leader ? 'deck-add' : 'set-leader'}" data-id="${esc(id)}" title="${esc(c.name)}">
             ${cardFace(c)}
-            <div class="tile-tags">${leader ? `<span class="qty">${inDeck}/${cap}</span>` : `<span class="qty">×${owned[id]}</span>`}</div>
+            <div class="tile-tags">${leader ? `<span class="qty">${inDeck}/${cap}</span>${c.anyNumber && maxCopies(c) === Infinity ? '<span class="qty any-number" title="This card\'s effect lets you run any number of copies">Any #</span>' : ''}` : `<span class="qty">×${owned[id]}</span>`}</div>
           </div>`;
         }).join('')}</div>
         ${browse.length > f.limit ? `<div class="more"><button class="btn" data-action="deck-more">Show more (${browse.length - f.limit} left)</button></div>` : ''}`
