@@ -725,7 +725,7 @@
           <label class="check"><input type="checkbox" id="deckColors" ${f.onlyLeaderColors ? 'checked' : ''}> Leader colors only</label>` : ''}
           ${chipColors.length > 1 ? `<div class="chips">${chipColors.map((c) => `<button class="chip color-${c.toLowerCase()} ${f.colors.indexOf(c) !== -1 ? 'on' : ''}" data-action="deck-color" data-color="${c}">${c}</button>`).join('')}</div>` : ''}
         </div>
-        <p class="muted small">${leader ? 'Click a card to add it; right-click to remove. You can use as many copies as you own, up to 4 (cards marked "Any #" have no limit).' : 'Pick a Leader from the leaders you own.'}</p>
+        <p class="muted small">${leader ? 'Click a card to add it; right-click to see its details. Use − in the deck list to remove. You can use as many copies as you own, up to 4 (cards marked "Any #" have no limit).' : 'Pick a Leader from the leaders you own.'}</p>
         ${browse.length ? `<div class="card-grid small">${browse.slice(0, f.limit).map((id) => {
           const c = DB.cards[id];
           const inDeck = leader ? (deck.cards[id] || 0) : 0;
@@ -1146,9 +1146,15 @@
     }
   });
 
+  // Right-click a card (deck builder, pool, pack results, deck list rows) to open its info.
+  // Face-down cards stay hidden, and cards inside an open dialog keep the browser's menu.
   document.addEventListener('contextmenu', (e) => {
-    const t = e.target.closest('[data-action="deck-add"].tile');
-    if (t) { e.preventDefault(); deckAdd(t.dataset.id, -1); }
+    if (e.target.closest('#modal, .swal2-container')) return;
+    let t = e.target.closest('.tile[data-id]');
+    if (!t) { const row = e.target.closest('.deck-row'); t = row && row.querySelector('[data-action="show-card"][data-id]'); }
+    if (!t || t.dataset.action === 'flip' || !DB.cards[t.dataset.id]) return;
+    e.preventDefault();
+    showCard(t.dataset.id, t.dataset.variant || '');
   });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
