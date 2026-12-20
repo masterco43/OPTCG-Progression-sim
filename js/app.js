@@ -16,7 +16,7 @@
     setGroups: {}, // pack list group label -> open (true) / collapsed (false), as the user left it
     pool: { q: '', set: '', colors: [], type: '', rarity: '', show: 'owned', sort: 'number', limit: 120 },
     deckId: null,
-    deckBrowse: { q: '', type: '', cost: '', counter: '', set: '', colors: [], limit: 90, onlyLeaderColors: true },
+    deckBrowse: { q: '', type: '', cost: '', rarity: '', counter: '', set: '', colors: [], limit: 90, onlyLeaderColors: true },
   };
 
   const profile = () => state.profiles[state.activeId];
@@ -634,8 +634,9 @@
         if (f.counter === 'none' ? c.counter > 0 || c.type !== 'CHARACTER' : c.counter !== Number(f.counter)) return false;
       }
       if (f.cost !== '' && !wantLeader) {
-        if (f.cost === '7+' ? !(c.cost >= 7) : c.cost !== Number(f.cost)) return false;
+        if (c.cost !== Number(f.cost)) return false;
       }
+      if (f.rarity && !wantLeader && c.rarity !== f.rarity && c.specialRarity !== f.rarity) return false;
       if (q && !(c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || c.traits.join(' ').toLowerCase().includes(q) || c.effect.toLowerCase().includes(q))) return false;
       return true;
     }).sort((a, b) => ((DB.cards[a].cost ?? -1) - (DB.cards[b].cost ?? -1)) || a.localeCompare(b));
@@ -720,7 +721,8 @@
           <select id="deckSet" aria-label="Set"><option value="">All sets</option>${setOpts.map((s) => `<option value="${esc(s.code)}" ${s.code === f.set ? 'selected' : ''}>${esc(s.label)} · ${esc(s.name)}</option>`).join('')}</select>
           ${leader ? `
           <select id="deckType"><option value="">All types</option>${['CHARACTER', 'EVENT', 'STAGE'].map((t) => `<option value="${t}" ${t === f.type ? 'selected' : ''}>${typeLabel(t)}</option>`).join('')}</select>
-          <select id="deckCost"><option value="">Any cost</option>${['0', '1', '2', '3', '4', '5', '6', '7+'].map((c) => `<option ${c === f.cost ? 'selected' : ''}>${c}</option>`).join('')}</select>
+          <select id="deckCost"><option value="">Any cost</option>${['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map((c) => `<option value="${c}" ${c === f.cost ? 'selected' : ''}>Cost ${c}</option>`).join('')}</select>
+          <select id="deckRarity" aria-label="Rarity"><option value="">All rarities</option>${['C', 'UC', 'R', 'SR', 'SEC', 'SP', 'TR', 'P'].map((r) => `<option ${r === f.rarity ? 'selected' : ''}>${r}</option>`).join('')}</select>
           <select id="deckCounter" aria-label="Counter">${[['', 'Any counter'], ['2000', '+2000 counter'], ['1000', '+1000 counter'], ['none', 'No counter']].map(([v, l]) => `<option value="${v}" ${v === f.counter ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <label class="check"><input type="checkbox" id="deckColors" ${f.onlyLeaderColors ? 'checked' : ''}> Leader colors only</label>` : ''}
           ${chipColors.length > 1 ? `<div class="chips">${chipColors.map((c) => `<button class="chip color-${c.toLowerCase()} ${f.colors.indexOf(c) !== -1 ? 'on' : ''}" data-action="deck-color" data-color="${c}">${c}</button>`).join('')}</div>` : ''}
@@ -1193,7 +1195,8 @@
       case 'poolShow': ui.pool.show = t.value; ui.pool.limit = 120; renderPool(); break;
       case 'poolSort': ui.pool.sort = t.value; renderPool(); break;
       case 'deckType': ui.deckBrowse.type = t.value; renderDecks(); break;
-      case 'deckCost': ui.deckBrowse.cost = t.value; renderDecks(); break;
+      case 'deckCost': ui.deckBrowse.cost = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
+      case 'deckRarity': ui.deckBrowse.rarity = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
       case 'deckCounter': ui.deckBrowse.counter = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
       case 'deckSet': ui.deckBrowse.set = t.value; ui.deckBrowse.limit = 90; renderDecks(); break;
       case 'deckColors': ui.deckBrowse.onlyLeaderColors = t.checked; renderDecks(); break;
