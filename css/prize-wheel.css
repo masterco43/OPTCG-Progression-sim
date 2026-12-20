@@ -149,3 +149,14 @@ button.pw-pick[disabled] { cursor: default; opacity: .45; }
 .pw-pointer.pw-flick { animation: pw-flick 120ms ease-out; }
 @keyframes pw-flick { 0% { transform: rotate(0); } 35% { transform: rotate(-14deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .pw-pointer.pw-flick { animation: none; } }
+
+/* "Available sets only" switch and its notes */
+.pw-limit { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.pw-limit-knob { position: relative; width: 30px; height: 16px; border-radius: 8px; background: var(--c-outline-variant); transition: background var(--t-state); flex: none; }
+.pw-limit-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--c-on-surface-variant); transition: transform var(--t-state), background var(--t-state); }
+.pw-limit.on .pw-limit-knob { background: var(--c-secondary-container); }
+.pw-limit.on .pw-limit-knob::after { transform: translateX(14px); background: var(--c-secondary); }
+.pw-limit.on { color: var(--c-secondary); border-color: var(--c-secondary); }
+.pw-limit-note { margin: 0 0 var(--g-lg); padding: 8px 12px; border-radius: var(--r-sm); background: var(--c-container); border: 1px solid var(--c-outline-variant); color: var(--c-on-surface-variant); }
+.pw-limit-note b { color: var(--c-on-surface); }
+.modal .pw-limit-note { margin: var(--g-sm, 8px) 0; }

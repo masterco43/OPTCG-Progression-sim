@@ -138,6 +138,35 @@
   function altVariants(c) { return c.variants.filter((v) => !(v.key === c.specialKey && c.specialRarity)); }
 
   const isStarterSet = (code) => CardDB.kindOf(code || '') === 'starter';
+
+  /* ---------------- "Available sets only" ---------------- */
+  // A per-profile switch (p.wheelAvailOnly). While it's on and a series is running, every card the wheel lets a
+  // player pick (rarity prizes, Starter deck card, and "Other: any card") must be in a booster set or starter deck
+  // that was out by the series' current set: the same list as Home's "Available sets" (js/available-sets.js).
+  // Promos have no release dates in the app, so Promo prizes are not limited.
+  let scopeCache = null;
+  function seriesSet(p) { return window.Series && Series.currentSet ? Series.currentSet(p) : ''; }
+  function limitScope() {
+    const p = profile();
+    if (!p || !p.wheelAvailOnly || !window.AvailableSets) return null;
+    const code = seriesSet(p);
+    if (!code || !A().DB.sets[code]) return null;
+    const DB = A().DB;
+    if (scopeCache && scopeCache.code === code && scopeCache.DB === DB && scopeCache.n === Object.keys(DB.sets).length) return scopeCache;
+    const a = AvailableSets.available(code, Series.setOrder());
+    const sets = a.boosters.concat(a.starters);
+    const ids = new Set();
+    sets.forEach((s) => s.ids.forEach((id) => ids.add(id)));
+    scopeCache = { code, DB, n: Object.keys(DB.sets).length, codes: new Set(sets.map((s) => s.code)), ids, boosters: a.boosters.length, starters: a.starters.length };
+    return scopeCache;
+  }
+  // True if a card can be picked under the switch (always true when it's off). Promos pass.
+  function cardAllowed(c, sc) {
+    if (!sc) return true;
+    if (c.rarity === 'P' || CardDB.kindOf(c.homeSet || '') === 'promo') return true;
+    return sc.ids.has(c.id) || sc.codes.has(c.homeSet);
+  }
+  function setAllowed(code, sc) { return !sc || sc.codes.has(code); }
   // Every print a "rarity" prize lets the player choose from, optionally only from one set.
   // Cards from starter decks are left out: those come only from the Starter deck card prize.
   // Returns [{ c, variant }]. Old saves may still hold SP / TR prizes, so those still work here.
@@ -146,9 +175,11 @@
     const okSet = (code) => !isStarterSet(code) && (!setCode || code === setCode);
     const rp = RARITY_PRIZES.find((x) => x.value === r);
     const rarities = rp && rp.rarities ? rp.rarities : [r];
+    const sc = limitScope();
     const list = [];
     for (const id in DB.cards) {
       const c = DB.cards[id];
+      if (!cardAllowed(c, sc)) continue;
       if (r === 'SP' || r === 'TR') {
         if (c.specialRarity === r && okSet(c.specialSet)) list.push({ c, variant: c.specialKey });
       } else if (r === 'ALT') {
@@ -162,7 +193,8 @@
     const DB = A().DB;
     const seen = {};
     const list = [];
-    Object.values(DB.sets).filter((s) => s.starter && (!setCode || s.code === setCode)).forEach((s) => s.ids.forEach((id) => {
+    const sc = limitScope();
+    Object.values(DB.sets).filter((s) => s.starter && setAllowed(s.code, sc) && (!setCode || s.code === setCode)).forEach((s) => s.ids.forEach((id) => {
       if (seen[id] || !DB.cards[id]) return;
       seen[id] = 1;
       list.push({ c: DB.cards[id], variant: '' });
@@ -317,10 +349,12 @@
   function anyCards(setCode, rar, withVariants) {
     const DB = A().DB;
     const inSet = setCode && DB.sets[setCode] ? new Set(DB.sets[setCode].ids) : null;
+    const sc = limitScope();
     const list = [];
     for (const id in DB.cards) {
       const c = DB.cards[id];
       if (inSet && !inSet.has(id)) continue;
+      if (!cardAllowed(c, sc)) continue;
       if (rar !== 'ALT' && (!rar || c.rarity === rar)) list.push({ c, variant: '' });
       if (withVariants && (!rar || rar === 'ALT')) c.variants.forEach((v) => list.push({ c, variant: v.key }));
     }
@@ -430,6 +464,7 @@
         <button class="chip ${!st.pick.rar ? 'on' : ''}" data-pwrar="">Any</button>
         ${otherRarities().map((r) => `<button class="chip ${st.pick.rar === r.value ? 'on' : ''}" data-pwrar="${r.value}">${esc(r.label)}</button>`).join('')}
       </div>` : ''}
+      ${isOther() ? limitNote() : ''}
       <div id="pwPickResults">${pickerResults()}</div>`, 'wide');
     const q = $('#pwPickQ');
     if (q) q.focus();
@@ -452,6 +487,7 @@
         ${st.pick.rarity !== 'P' ? `<label class="pw-field"><span class="muted small">${st.pick.rarity === 'ST' ? 'Deck' : 'Set'}</span>${setSelectHtml()}</label>` : ''}
         <input type="search" id="pwPickQ" placeholder="Search by name or number" value="${esc(st.pick.q)}" autocomplete="off">
       </div>
+      ${st.pick.rarity !== 'P' ? limitNote() : ''}
       <div id="pwPickResults">${pickerResults()}</div>`, 'wide');
     const q = $('#pwPickQ');
     if (q) q.focus();
@@ -461,9 +497,11 @@
   // A button that opens a panel with a search box over the set list, like a <select> you can type into.
   function setOptions() {
     const starter = st.pick && st.pick.rarity === 'ST';
-    if (isOther()) return [{ code: '', text: 'Any set or deck' }].concat(CardDB.sortedSets(A().DB, (s) => s.ids.length > 0).map((s) => ({ code: s.code, text: `${s.label} ${s.name}` })));
-    const sets = CardDB.sortedSets(A().DB, (s) => (starter ? s.starter : s.kind !== 'promo' && s.kind !== 'starter'));
-    return [{ code: '', text: starter ? 'Any starter deck' : 'Any set' }].concat(sets.map((s) => ({ code: s.code, text: `${s.label} ${s.name}` })));
+    const sc = limitScope();
+    const ok = (s) => s.kind === 'promo' || setAllowed(s.code, sc);
+    if (isOther()) return [{ code: '', text: sc ? 'Any available set or deck' : 'Any set or deck' }].concat(CardDB.sortedSets(A().DB, (s) => s.ids.length > 0 && ok(s)).map((s) => ({ code: s.code, text: `${s.label} ${s.name}` })));
+    const sets = CardDB.sortedSets(A().DB, (s) => (starter ? s.starter : s.kind !== 'promo' && s.kind !== 'starter') && ok(s));
+    return [{ code: '', text: (sc ? 'Any available ' : 'Any ') + (starter ? 'starter deck' : 'set') }].concat(sets.map((s) => ({ code: s.code, text: `${s.label} ${s.name}` })));
   }
   function setSelectHtml() {
     const cur = setOptions().find((o) => o.code === st.pick.set) || setOptions()[0];
@@ -755,6 +793,28 @@
     return `<button class="btn pw-sound" data-pw="sound" aria-pressed="${m}" title="${m ? 'Sound is off. Click to turn it on' : 'Sound is on. Click to mute'}">${m ? '🔇 Sound off' : '🔊 Sound on'}</button>`;
   }
 
+  // "Available sets only" switch in the page header. Saved on the profile.
+  function limitButton(p) {
+    const on = !!p.wheelAvailOnly;
+    const sc = limitScope();
+    const title = !on ? 'Off: card prizes can be any card. Click to allow only sets out by your current series set.'
+      : sc ? `On: card prizes only from sets and starter decks out by ${A().DB.sets[sc.code].label}. Click to turn off.`
+      : 'On, but no series is running, so every set is allowed. Start a series on Home to use it.';
+    return `<button class="btn pw-limit ${on ? 'on' : ''}" data-pw="limit" role="switch" aria-checked="${on}" title="${esc(title)}"><span class="pw-limit-knob" aria-hidden="true"></span>Available sets only</button>`;
+  }
+  // One line in the card pickers saying the list is limited.
+  function limitNote() {
+    const sc = limitScope();
+    if (!sc) return '';
+    return `<p class="pw-limit-note small">📅 Only sets and starter decks out by <b>${esc(A().DB.sets[sc.code].label)}</b> (${sc.boosters} set${sc.boosters === 1 ? '' : 's'}, ${sc.starters} starter deck${sc.starters === 1 ? '' : 's'}). Turn off "Available sets only" on the Prize wheel page to pick from every card.</p>`;
+  }
+  function limitBanner(p) {
+    if (!p.wheelAvailOnly) return '';
+    const sc = limitScope();
+    return sc ? `<p class="pw-limit-note small">📅 <b>Available sets only</b> is on: card prizes come only from the ${sc.boosters} set${sc.boosters === 1 ? '' : 's'} and ${sc.starters} starter deck${sc.starters === 1 ? '' : 's'} out by <b>${esc(A().DB.sets[sc.code].label)}</b> (see Available sets on Home). Promos aren't limited.</p>`
+      : '<p class="pw-limit-note small">📅 <b>Available sets only</b> is on, but no series is running, so every set is allowed. Start a series on Home to use it.</p>';
+  }
+
   function render() {
     const el = $('#view-wheel');
     if (!el || !A() || !A().DB) return;
@@ -771,10 +831,12 @@
             <button role="tab" data-pw="which" data-which="default" class="${st.which === 'default' ? 'on' : ''}" aria-selected="${st.which === 'default'}" ${st.spinning ? 'disabled' : ''}>Default wheel</button>
             <button role="tab" data-pw="which" data-which="custom" class="${st.which === 'custom' ? 'on' : ''}" aria-selected="${st.which === 'custom'}" ${st.spinning ? 'disabled' : ''}>My wheel</button>
           </div>
+          ${limitButton(p)}
           ${soundButton()}
           <button class="btn primary" data-pw="spin" ${st.spinning || pending ? 'disabled' : ''}>🎡 Spin wheel</button>
         </div>
       </div>
+      ${limitBanner(p)}
       <div class="pw-layout">
         <div class="pw-stage">
           <div class="pw-stage-head">
@@ -813,7 +875,12 @@
     else if (act === 'pick-confirm') pickConfirm();
     else if (act === 'pick-back') pickBack();
     else if (st.spinning) return;
-    else if (act === 'sound') {
+    else if (act === 'limit') {
+      p.wheelAvailOnly = !p.wheelAvailOnly;
+      A().persist(); render();
+      const b = $('[data-pw="limit"]');
+      if (b) b.focus();
+    } else if (act === 'sound') {
       WheelSound.toggle();
       a.outerHTML = soundButton();
       const b = $('[data-pw="sound"]');
