@@ -72,7 +72,7 @@ load, the card shows a text version and the pack shows a colored block.
 - **Rules**: the progression series rules, based on the late Alex Cimo's
   (Cimoooooooo) progression series format, carried over to One Piece: a box per
   set, redo tickets, best-of-3 matches, winner's wheel spin, loser's packs and
-  ban-after-three-losses. Type your group's own rules in the
+  a free ban ticket after three sets lost in a row. Type your group's own rules in the
   **House rules** box on that page; they're saved in the browser.
 - **Bracket**: a single-elimination tournament for any number of players (2 to 32).
   Enter the names (or use the profile names), and they are placed at random; odd
@@ -118,7 +118,8 @@ came out.
 
 12 cards a pack: 7 Common, 3 Uncommon, 1 Rare-or-Leader (Leader about half the
 time), 1 hit slot (SR about 1 in 3 packs, SEC about 1 per box, otherwise Rare).
-About 2 alt-art parallels per box, SP cards about 1 per 6 boxes, TR rarer still.
+About 2 alt-art parallels per box; a pack with an alt art always has a Rare in the
+hit slot, never an SR or SEC. SP cards about 1 per 6 boxes, TR rarer still.
 Edit `PACK_RULES` in `js/carddb.js` to change them.
 
 Starter decks add the leader once, 2 copies of each Rare and Super Rare, and 4 of

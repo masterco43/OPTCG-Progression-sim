@@ -18,7 +18,7 @@
   ];
   const DEFAULT_TICKETS = 3;
   const MAX_TICKETS = 99;
-  const BAN_STREAK = 3; // losses in a row that earn a ban (Rules, section 3)
+  const BAN_STREAK = 3; // sets lost in a row that earn a free ban ticket (Rules, section 3)
 
   let startForm = { tickets: DEFAULT_TICKETS, set: '' };
 
@@ -41,6 +41,7 @@
       started: s.started || 0,
       results: Array.isArray(s.results) ? s.results : [], // [{ t, set, r: 'W' | 'L' }]
       banOffers: s.banOffers && typeof s.banOffers === 'object' ? s.banOffers : {}, // set code -> 'applied' | 'skipped' (js/banlist-history.js)
+      banTickets: s.banTickets || 0, // free ban tickets already given for lost sets, so going back a set can't give one twice
       banBase: s.banBase || '', // first set: its Review also covers the list as it was at release
     };
     return p;
@@ -54,9 +55,29 @@
     return out;
   }
 
-  function lossStreak(series) {
-    let n = 0;
-    for (let i = series.results.length - 1; i >= 0 && series.results[i].r === 'L'; i--) n++;
+  // A finished set is lost when it has more losses than wins (the red X on the series road).
+  function setLost(rec) { return rec.l > rec.w; }
+
+  // Sets lost in a row, counted over the finished sets (everything before the current one).
+  // Every BAN_STREAK of them earns a free ban ticket and the count starts again. A won or tied
+  // set also restarts it; a set with no results is skipped.
+  function banProgress(series, order) {
+    const out = { streak: 0, earned: 0, justEarned: false };
+    for (const c of order.slice(0, Math.max(0, order.indexOf(series.set)))) {
+      const r = recordFor(series, c);
+      if (!r.w && !r.l) continue;
+      out.streak = setLost(r) ? out.streak + 1 : 0;
+      out.justEarned = out.streak === BAN_STREAK;
+      if (out.justEarned) { out.earned++; out.streak = 0; }
+    }
+    return out;
+  }
+
+  // Add the free ban tickets the profile has earned but not been given yet. Returns how many.
+  function giveBanTickets(p, order) {
+    const n = Math.max(0, banProgress(p.series, order).earned - p.series.banTickets);
+    p.series.banTickets += n;
+    p.tickets.ban += n;
     return n;
   }
 
@@ -123,7 +144,7 @@
     const next = DB.sets[order[idx + 1]];
     const rec = recordFor(s, s.set);
     const total = recordFor(s);
-    const streak = lossStreak(s);
+    const ban = banProgress(s, order);
     const owned = Store.ownedById(p);
     const have = set.ids.filter((id) => owned[id]).length;
     const opened = p.stats.bySet[s.set] || 0;
@@ -182,9 +203,9 @@
               <button class="btn small" data-sr="undo" ${s.results.length ? '' : 'disabled'}>Undo last</button>
             </div>
             ${recent.length ? `<div class="sr-pips" aria-label="Results this set">${recent.map((x) => `<span class="sr-pip ${x.r === 'W' ? 'win' : 'loss'}">${x.r}</span>`).join('')}</div>` : ''}
-            ${streak >= BAN_STREAK
-              ? `<div class="sr-streak hot">⛔ ${streak} losses in a row: you may ban one card from your opponent's pool.</div>`
-              : streak > 0 ? `<div class="sr-streak">${streak} loss${streak > 1 ? 'es' : ''} in a row. At ${BAN_STREAK} you may ban a card from your opponent.</div>` : ''}
+            ${ban.justEarned
+              ? `<div class="sr-streak hot">⛔ ${BAN_STREAK} sets lost in a row: you got a free ban ticket. Use it on the Prize wheel page.</div>`
+              : ban.streak > 0 ? `<div class="sr-streak">${ban.streak} set${ban.streak > 1 ? 's' : ''} lost in a row. At ${BAN_STREAK} you get a free ban ticket.</div>` : ''}
           </section>
         </div>
 
@@ -197,7 +218,7 @@
               const st = i < idx ? 'done' : i === idx ? 'now' : 'todo';
               const r = recordFor(s, c);
               const played = r.w + r.l;
-              const lost = st === 'done' && r.l > r.w; // more losses than wins: red X instead of the green check
+              const lost = st === 'done' && setLost(r); // more losses than wins: red X instead of the green check
               return `<div class="sr-stop ${st}${lost ? ' lost' : ''}" role="listitem" title="${esc(DB.sets[c].label)} ${esc(DB.sets[c].name)}${lost ? ' (lost)' : ''}">
                 <span class="sr-stop-dot">${st === 'done' ? (lost ? '✕' : '✓') : i + 1}</span>
                 <span class="sr-stop-code">${esc(DB.sets[c].label)}</span>
@@ -302,8 +323,10 @@
         const box = CardDB.PACK_RULES.packsPerBox;
         const warn = opened < box ? ` You've opened ${opened} of ${box} packs from ${esc(DB.sets[p.series.set].label)}.` : '';
         confirmBox('Move to the next set?', `The series moves on to <b>${esc(DB.sets[nx].label)} ${esc(DB.sets[nx].name)}</b>.${warn} Your record for ${esc(DB.sets[p.series.set].label)} is kept.`, 'Next set', () => {
+          p.series.set = nx;
+          const free = giveBanTickets(p, order); // the set just finished may be the third lost in a row
           goTo(p, nx);
-          A().toast(`Now on ${DB.sets[nx].label} ${DB.sets[nx].name}.`);
+          A().toast(`Now on ${DB.sets[nx].label} ${DB.sets[nx].name}.${free ? ` ${BAN_STREAK} sets lost in a row: you got ${free === 1 ? 'a free ban ticket' : `${free} free ban tickets`}.` : ''}`, free ? 5000 : undefined);
           // A new set: offer the official ban list changes made while it was the newest set (once).
           const seen = p.series.banOffers && p.series.banOffers[nx];
           if (window.BanHistory && !seen) setTimeout(() => BanHistory.offer(p, nx, false), 350);
@@ -329,8 +352,6 @@
       case 'result': {
         p.series.results.push({ t: Date.now(), set: p.series.set, r: a.dataset.r === 'W' ? 'W' : 'L' });
         save();
-        const streak = lossStreak(p.series);
-        if (a.dataset.r === 'L' && streak === BAN_STREAK) A().toast(`${BAN_STREAK} losses in a row: you may ban one card from your opponent's pool.`, 5000);
         break;
       }
       case 'undo': {

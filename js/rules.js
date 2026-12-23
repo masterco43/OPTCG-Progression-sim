@@ -48,7 +48,7 @@
         'After each set, players face off in a **best-of-3 match** with their updated decks.',
         'The **winner** spins the **prize wheel once** to boost their deck.',
         'The **loser** gets **3 extra packs** to catch up. Cimo\'s series gave 3 Tournament Packs; One Piece has none, so open 3 packs of the current set.',
-        'A player who loses **3 matches in a row** may **ban one card** from the opponent\'s pool (the opponent marks it with **Ban from my decks** on their profile). Bans add up over the series, so the ban list keeps growing.',
+        'A player who loses **3 sets in a row** gets a **free ban ticket**. It counts whole sets, not single games: a set is lost when you finish it with more losses than wins. Home adds the ticket when you move to the next set, and you use it on the **Prize wheel** page.',
         'Two players is the minimum. With 4 or more, play a bracket or a league each set.',
       ],
     },

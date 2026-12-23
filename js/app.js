@@ -17,6 +17,8 @@
     pool: { q: '', set: '', colors: [], type: '', rarity: '', show: 'owned', sort: 'number', limit: 120 },
     deckId: null,
     deckBrowse: { q: '', type: '', cost: '', rarity: '', counter: '', set: '', colors: [], limit: 90, onlyLeaderColors: true },
+    deckView: 'list', // deck panel: 'list' rows or 'images'
+    deckTraitsAll: false,
   };
 
   const profile = () => state.profiles[state.activeId];
@@ -658,6 +660,57 @@
     return CardDB.sortedSets(DB, (s) => have.has(s.code));
   }
 
+  function sortByCost(ids) {
+    return ids.slice().sort((a, b) => ((DB.cards[a] ? DB.cards[a].cost : 0) - (DB.cards[b] ? DB.cards[b].cost : 0)) || a.localeCompare(b));
+  }
+
+  /* Test hand: shuffle the 50, draw 5 (one mulligan allowed), then set Life from the top. */
+  let testHand = null;
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function dealTestHand(mulligan) {
+    const deck = currentDeck();
+    const leader = deck && deck.leader && DB.cards[deck.leader];
+    if (!leader) return;
+    const pile = [];
+    for (const id in deck.cards) if (DB.cards[id]) for (let i = 0; i < deck.cards[id]; i++) pile.push(id);
+    const lib = shuffled(pile);
+    const hand = lib.splice(0, 5);
+    const lifeN = Math.min(leader.life || 0, lib.length);
+    // Life is placed one at a time from the top of the deck, so the last one placed is the top Life card.
+    const life = lib.splice(0, lifeN);
+    testHand = { leader: leader.id, hand, life, lib, mulliganed: !!mulligan, showLife: false, drawn: 0, size: pile.length };
+    renderTestHand();
+  }
+  function renderTestHand() {
+    const h = testHand;
+    const leader = DB.cards[h.leader];
+    const face = (id, i, extra) => `<div class="th-card ${extra || ''}" title="${esc(DB.cards[id].name)} (${esc(id)})">${cardFace(DB.cards[id])}${i != null && i >= 5 ? '<span class="th-drawn">Drawn</span>' : ''}</div>`;
+    openModal(`<button class="close" data-action="close-modal" aria-label="Close">×</button><div class="th">
+      <div class="th-head">
+        <div><div class="eyebrow">Test hand · ${esc(leader.name)}</div>
+          <h2>Opening hand${h.mulliganed ? ' <span class="muted small">(after mulligan)</span>' : ''}</h2></div>
+      </div>
+      ${h.size < 50 ? `<p class="warn small">This deck has ${h.size} cards, not 50, so the draw isn't what a full deck would give.</p>` : ''}
+      <div class="th-row th-hand">${h.hand.map((id, i) => face(id, i)).join('')}</div>
+      <div class="th-sub"><span class="eyebrow">Life · ${h.life.length}</span>
+        <button class="link small" data-action="th-life">${h.showLife ? 'Hide life' : 'Reveal life'}</button></div>
+      <div class="th-row th-life">${h.life.map((id, i) => {
+        const top = i === h.life.length - 1;
+        return h.showLife ? face(id, null, top ? 'th-top' : '') : `<div class="th-card th-back ${top ? 'th-top' : ''}"><div class="back"><span>⚓</span></div></div>`;
+      }).join('')}</div>
+      <p class="muted small">${h.lib.length} cards left in the deck. Life is set after the hand, one card at a time from the top of the deck, so the last card (marked) is your top Life card.</p>
+      <div class="th-actions">
+        ${h.mulliganed || h.hand.length > 5 ? '' : '<button class="btn" data-action="th-mulligan">Mulligan</button>'}
+        <button class="btn" data-action="th-draw" ${h.lib.length ? '' : 'disabled'}>Draw a card</button>
+        <button class="btn primary" data-action="th-new">New hand</button>
+      </div>
+    </div>`, 'wide test-hand');
+  }
+
   function renderDecks() {
     const el = $('#view-decks');
     const p = profile();
@@ -709,6 +762,15 @@
       } else ctr.none += k;
     }
     const maxCurve = Math.max(1, ...curve);
+    // Archetypes: copies per trait across the 50 (leader not counted, its traits are highlighted).
+    const traitCount = {};
+    for (const id in deck.cards) {
+      const c = DB.cards[id];
+      if (c) c.traits.forEach((t) => { traitCount[t] = (traitCount[t] || 0) + deck.cards[id]; });
+    }
+    const traits = Object.entries(traitCount).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const leaderTraits = leader ? leader.traits : [];
+    const shownTraits = ui.deckTraitsAll ? traits : traits.slice(0, 8);
     const chipColors = deckChipColors(leader);
     const setOpts = deckSetOptions(owned, !leader);
     if (f.set && !setOpts.some((s) => s.code === f.set)) f.set = '';
@@ -759,9 +821,28 @@
           ${ctr.other ? `<div class="ctr-stat" title="Characters with another printed counter value"><b>${ctr.other}</b><span>Other</span></div>` : ''}
           <div class="ctr-stat c0" title="Characters with no printed counter"><b>${ctr.none}</b><span>None</span></div>
         </div>
+        ${traits.length ? `<div class="tracker-title">Archetypes <span class="muted">${traits.length} type${traits.length === 1 ? '' : 's'}</span></div>
+        <div class="trait-list">${shownTraits.map(([t, k]) => `<div class="trait-row ${leaderTraits.indexOf(t) !== -1 ? 'leader-trait' : ''}" title="${esc(t)}: ${k} card${k === 1 ? '' : 's'}${leaderTraits.indexOf(t) !== -1 ? ' (shared with your Leader)' : ''}">
+          <span class="trait-name">${esc(t)}</span><span class="trait-bar"><i style="width:${(k / Math.max(1, n) * 100).toFixed(0)}%"></i></span><b>${k}</b></div>`).join('')}
+          ${traits.length > 8 ? `<button class="link small" data-action="deck-traits-all">${ui.deckTraitsAll ? 'Show fewer' : `Show all ${traits.length}`}</button>` : ''}</div>` : ''}
+        <div class="deck-view-row">
+          <div class="seg" role="group" aria-label="Deck view">
+            <button class="${ui.deckView === 'list' ? 'on' : ''}" data-action="deck-view" data-view="list">☰ List</button>
+            <button class="${ui.deckView === 'images' ? 'on' : ''}" data-action="deck-view" data-view="images">▦ Images</button>
+          </div>
+          <button class="btn small primary" data-action="test-hand" ${leader && n ? '' : 'disabled'}>🃏 Test hand</button>
+        </div>
         ${['CHARACTER', 'EVENT', 'STAGE', 'UNKNOWN'].filter((t) => groups[t]).map((t) => `
           <div class="deck-group"><div class="group-title">${typeLabel(t)}s <span class="muted">${groups[t].reduce((a, id) => a + deck.cards[id], 0)}</span></div>
-          ${groups[t].sort((a, b) => ((DB.cards[a] ? DB.cards[a].cost : 0) - (DB.cards[b] ? DB.cards[b].cost : 0)) || a.localeCompare(b)).map((id) => {
+          ${ui.deckView === 'images' ? `<div class="deck-visual">${sortByCost(groups[t]).map((id) => {
+            const c = DB.cards[id];
+            if (!c) return '';
+            return `<div class="tile dv-card ${isBanned(c) ? 'banned' : ''}" data-action="show-card" data-id="${esc(id)}" title="${esc(c.name)} (${esc(id)})">
+              ${cardFace(c)}
+              <span class="dv-qty">×${deck.cards[id]}</span>
+              <span class="dv-ctl"><button data-action="deck-remove" data-id="${esc(id)}" aria-label="Remove one">−</button><button data-action="deck-add" data-id="${esc(id)}" aria-label="Add one">+</button></span>
+            </div>`;
+          }).join('')}</div>` : sortByCost(groups[t]).map((id) => {
             const c = DB.cards[id] || { name: id, colors: [], cost: '?' };
             return `<div class="deck-row ${DB.cards[id] && isBanned(c) ? 'is-banned' : ''}" style="${c.colors ? colorStyle(c) : ''}" ${DB.cards[id] && isBanned(c) ? `title="${esc(c.name)} is ${banWhy(c)}"` : ''}>
               <span class="cost">${c.cost != null ? esc(c.cost) : ''}</span>
@@ -1065,6 +1146,12 @@
       case 'clear-leader': { const deck = currentDeck(); deck.leader = null; ui.deckBrowse.q = ''; touchDeck(deck); renderDecks(); break; }
       case 'deck-add': deckAdd(a.dataset.id, +1); break;
       case 'deck-remove': deckAdd(a.dataset.id, -1); break;
+      case 'deck-view': ui.deckView = a.dataset.view; renderDecks(); break;
+      case 'deck-traits-all': ui.deckTraitsAll = !ui.deckTraitsAll; renderDecks(); break;
+      case 'test-hand': case 'th-new': dealTestHand(false); break;
+      case 'th-mulligan': dealTestHand(true); break;
+      case 'th-life': testHand.showLife = !testHand.showLife; renderTestHand(); break;
+      case 'th-draw': if (testHand.lib.length) { testHand.hand.push(testHand.lib.shift()); renderTestHand(); } break;
       case 'export-deck': {
         const text = deckText(currentDeck());
         (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())

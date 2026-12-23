@@ -277,7 +277,7 @@
     leaderChance: 0.5, // slot 11: Leader instead of a Rare
     secChance: 1 / 24, // slot 12
     srChance: 8 / 24,
-    parallelChance: 1 / 12, // alt-art of a Leader/R/SR/SEC replaces a common
+    parallelChance: 1 / 12, // alt-art of a Leader/R/SR/SEC replaces a common; slot 12 is then always a Rare
     spChance: 1 / 144,
     trChance: 1 / 288,
   };
@@ -335,8 +335,11 @@
     for (let i = 0; i < R.uncommons; i++) add(['UC', 'C', 'R']);
     if (b.L.length && rng() < R.leaderChance) add(['L']);
     else add(['R', 'UC']);
+    // A pack with an alt art never has a regular SR or SEC next to it, just a Rare.
+    const hasAlt = b.parallel.length > 0 && rng() < R.parallelChance;
     const roll = rng();
-    if (roll < R.secChance) add(['SEC', 'SR', 'R']);
+    if (hasAlt) add(['R', 'UC']);
+    else if (roll < R.secChance) add(['SEC', 'SR', 'R']);
     else if (roll < R.secChance + R.srChance) add(['SR', 'R']);
     else add(['R', 'UC']);
 
@@ -345,7 +348,7 @@
     const replaceCommon = (pull) => {
       if (replaceIdx < R.commons && out[replaceIdx]) { out[replaceIdx] = pull; replaceIdx++; }
     };
-    if (b.parallel.length && rng() < R.parallelChance) {
+    if (hasAlt) {
       const id = pick(b.parallel, rng, used);
       const c = db.cards[id];
       const vs = c.variants.filter((v) => v.key !== c.specialKey);

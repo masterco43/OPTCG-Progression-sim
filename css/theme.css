@@ -645,3 +645,39 @@ main:has(> #view-packs.active) { padding: 0; max-width: none; }
 .ctr-stat.c2k b { color: var(--c-secondary); }
 .ctr-stat.c1k b { color: var(--c-tertiary); }
 .ctr-stat.c0 b { color: var(--c-on-surface-variant); }
+
+/* Deck builder: archetypes, image view, test hand */
+.trait-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--g-lg); }
+.trait-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 28px; align-items: center; gap: var(--g-sm); font-size: 13px; }
+.trait-row .trait-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trait-row .trait-bar { height: 6px; background: var(--c-container, rgba(255,255,255,.06)); border-radius: 3px; overflow: hidden; }
+.trait-row .trait-bar i { display: block; height: 100%; background: var(--c-secondary); border-radius: 3px; }
+.trait-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.trait-row.leader-trait .trait-name { color: var(--c-secondary); font-weight: 600; }
+.trait-row.leader-trait .trait-name::before { content: '★ '; }
+.trait-list .link { align-self: flex-start; margin-top: 2px; }
+
+.deck-view-row { display: flex; align-items: center; justify-content: space-between; gap: var(--g-sm); margin: var(--g-md) 0; }
+.seg { display: inline-flex; border: 1px solid var(--c-outline-variant); border-radius: var(--r-md); overflow: hidden; }
+.seg button { background: transparent; color: var(--c-on-surface-variant); border: 0; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--c-outline-variant); }
+.seg button.on { background: var(--c-secondary-container, var(--c-secondary)); color: var(--c-on-secondary-container, #fff); font-weight: 600; }
+
+.deck-visual { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0 var(--g-md); }
+.dv-card .dv-qty { position: absolute; right: 4px; bottom: 4px; z-index: 2; background: rgba(0,0,0,.78); color: #fff; font-family: var(--f-mono); font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
+.dv-card .dv-ctl { position: absolute; left: 4px; bottom: 4px; z-index: 2; display: none; gap: 3px; }
+.dv-card:hover .dv-ctl, .dv-card:focus-within .dv-ctl { display: inline-flex; }
+.dv-card .dv-ctl button { width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.78); color: #fff; font-weight: 700; cursor: pointer; line-height: 1; }
+.dv-card .dv-ctl button:hover { background: var(--c-secondary); color: #000; }
+
+.modal-body.test-hand { width: min(96vw, 900px); }
+.th-head h2 { margin: 0 0 var(--g-md); }
+.th-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: var(--g-md); }
+.th-card { position: relative; width: 132px; aspect-ratio: 63 / 88; flex: none; }
+.th-life .th-card { width: 96px; }
+.th-card .back { position: absolute; inset: 0; transform: none; display: grid; place-items: center; border-radius: var(--r-md); border: 2px solid var(--c-secondary-container); font-size: 1.8rem; }
+.th-card.th-top::after { content: 'Top'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 3; background: var(--c-secondary); color: #000; font-size: 11px; font-weight: 700; padding: 0 8px; border-radius: 8px; }
+.th-drawn { position: absolute; top: 4px; right: 4px; z-index: 2; background: var(--c-tertiary, #3a8); color: #000; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 6px; }
+.th-sub { display: flex; align-items: center; gap: var(--g-md); margin-bottom: var(--g-sm); }
+.th-sub .eyebrow { margin: 0; text-transform: uppercase; }
+.th-actions { display: flex; flex-wrap: wrap; gap: var(--g-sm); justify-content: flex-end; }
