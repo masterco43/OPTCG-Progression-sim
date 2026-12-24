@@ -45,6 +45,8 @@
   function variantLabel(card, variant) {
     if (!variant) return '';
     if (variant === card.specialKey && card.specialRarity) return card.specialRarity === 'SP' ? 'SP' : 'TR';
+    const v = card.variants.find((x) => x.key === variant);
+    if (v && v.special) return v.special;
     return 'Alt art';
   }
   function colorStyle(card) {
@@ -222,7 +224,7 @@
     return `<div class="${cls} has-foot" data-idx="${idx}" data-action="${faceDown ? 'flip' : 'show-card'}" data-id="${esc(pull.id)}" data-variant="${esc(pull.variant)}">
       <div class="tile-art">
         <div class="flipper">
-          <div class="back"><span>⚓</span></div>
+          <div class="back${card.type === 'LEADER' ? ' leader-back' : ''}"></div>
           <div class="front">${cardFace(card, { variant: pull.variant })}</div>
         </div>
       </div>

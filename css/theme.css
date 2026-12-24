@@ -376,6 +376,9 @@ main:has(> #view-packs.active) { padding: 0; max-width: none; }
 .pull.down:hover .flipper { transform: rotateY(180deg); }
 .back { border: 0; border-radius: 0; box-shadow: none; color: var(--c-secondary);
   background: radial-gradient(circle at 50% 45%, var(--c-highest) 0 22%, transparent 23%), repeating-conic-gradient(from 0deg, var(--c-container) 0 10deg, var(--c-low) 10deg 20deg), var(--c-low); }
+/* Official card backs: blue for most cards, red for Leaders */
+.tile.has-foot.pull .back { background: url("../img/card-back.jpg") center / 100% 100% no-repeat; border-radius: 4.6% / 3.3%; }
+.tile.has-foot.pull .back.leader-back { background-image: url("../img/card-back-leader.png"); }
 .tile:not(.has-foot) .back { border: 2px solid var(--c-secondary-container); border-radius: var(--r-md); }
 
 /* Hits: gold border instead of a glow on the art */

@@ -38,6 +38,10 @@
   const ANY_NUMBER_IDS = ['OP01-075', 'OP08-072', 'OP16-042', 'OP18-093']; // Pacifista, Biscuit Warrior, Prisoner of Impel Down, Sleeptids
   const ANY_NUMBER_RE = /you may have any number of this card in your deck/i;
 
+  // Which prints come in each booster set's packs (js/pack-prints.js).
+  const PACK_PRINTS = window.PACK_PRINTS || {};
+  const tokensOf = (s) => (s ? s.split(' ') : []);
+
   function kindOf(code) {
     if (/^OP\d/.test(code)) return 'booster';
     if (/^EB\d/.test(code)) return 'extra';
@@ -209,6 +213,27 @@
       cards[id] = card;
     }
 
+    // Booster sets: the card list comes from the official per-set list, and prints that are SP or TR
+    // in some set are marked, since the card data only marks one per card.
+    for (const code in PACK_PRINTS) {
+      if (!sets[code]) continue;
+      const known = PACK_PRINTS[code];
+      const ids = new Set();
+      for (const field of ['cards', 'alt', 'SP', 'TR']) {
+        for (const tok of tokensOf(known[field])) {
+          const [id, key] = tok.split('_');
+          const card = cards[id];
+          if (!card) continue;
+          ids.add(id);
+          const v = key && (field === 'SP' || field === 'TR') && card.variants.find((x) => x.key === key);
+          if (v) v.special = field;
+        }
+      }
+      for (const id of sets[code].ids) if (!ids.has(id)) cards[id].sets = cards[id].sets.filter((s) => s !== code);
+      for (const id of ids) if (cards[id].sets.indexOf(code) === -1) cards[id].sets.push(code);
+      sets[code].ids = Array.from(ids);
+    }
+
     // Add the reprints in each reprint-heavy starter deck to that deck's card list.
     for (const code in STARTER_LISTS) {
       const s = ensureSet(code);
@@ -274,42 +299,59 @@
     packsPerBox: 24,
     commons: 7,
     uncommons: 3,
-    leaderChance: 0.5, // slot 11: Leader instead of a Rare
+    leaderChance: 0.5, // slot 11: Leader instead of a Rare (less in sets with fewer than 6 Leaders)
     secChance: 1 / 24, // slot 12
     srChance: 8 / 24,
-    parallelChance: 1 / 12, // alt-art of a Leader/R/SR/SEC replaces a common; slot 12 is then always a Rare
+    parallelChance: 1 / 12, // an alt art from the set replaces a common; slot 12 is then always a Rare
     spChance: 1 / 144,
     trChance: 1 / 288,
   };
 
-  function pick(arr, rng, exclude) {
-    if (!arr.length) return null;
-    for (let i = 0; i < 8; i++) {
-      const x = arr[Math.floor(rng() * arr.length)];
-      if (!exclude || !exclude.has(x)) return x;
-    }
+  function pick(arr, rng) {
     return arr[Math.floor(rng() * arr.length)];
   }
 
-  function buckets(db, code) {
+  // Every print a set's packs can give: { L, C, UC, R, SR, SEC, P, ALT, SP, TR: [{ id, variant }] }.
+  // Known sets use the official per-set list (js/pack-prints.js). A set newer than that list
+  // falls back to its own cards and their alt arts.
+  function packPrints(db, code) {
     const set = db.sets[code];
-    const b = { L: [], C: [], UC: [], R: [], SR: [], SEC: [], SP: [], TR: [], parallel: [] };
+    const b = { L: [], C: [], UC: [], R: [], SR: [], SEC: [], P: [], ALT: [], SP: [], TR: [] };
+    if (!set) return b;
+    const known = PACK_PRINTS[code];
+    if (known) {
+      for (const id of tokensOf(known.cards)) {
+        const c = db.cards[id];
+        if (c && b[c.rarity]) b[c.rarity].push({ id, variant: '' });
+      }
+      for (const [key, field] of [['ALT', 'alt'], ['SP', 'SP'], ['TR', 'TR']]) {
+        for (const tok of tokensOf(known[field])) {
+          const [id, variant] = tok.split('_');
+          const c = db.cards[id];
+          if (c && c.variants.some((v) => v.key === variant)) b[key].push({ id, variant });
+        }
+      }
+      return b;
+    }
     for (const id of set.ids) {
       const c = db.cards[id];
-      if (c.specialRarity && c.specialSet === code && c.homeSet !== code) {
-        b[c.specialRarity].push(id);
-        continue;
-      }
-      if (c.specialRarity && c.specialSet === code) b[c.specialRarity].push(id);
-      const r = c.rarity;
-      if (b[r]) b[r].push(id);
-      if (['L', 'R', 'SR', 'SEC'].indexOf(r) !== -1 && c.variants.some((v) => v.key !== c.specialKey)) b.parallel.push(id);
+      if (c.specialRarity && c.specialSet === code) b[c.specialRarity].push({ id, variant: c.specialKey });
+      if (c.specialRarity && c.specialSet === code && c.homeSet !== code) continue;
+      if (b[c.rarity]) b[c.rarity].push({ id, variant: '' });
+      if (c.homeSet !== code || ['L', 'R', 'SR', 'SEC'].indexOf(c.rarity) === -1) continue;
+      for (const v of c.variants) if (v.key !== c.specialKey && v.key[0] === 'p') b.ALT.push({ id, variant: v.key });
     }
     return b;
   }
 
-  function firstNonEmpty(b, keys) {
-    for (const k of keys) if (b[k] && b[k].length) return { key: k, list: b[k] };
+  // The first of these rarities with a card not already in the pack (EB04 has a single Uncommon,
+  // for example), or failing that the first with any card.
+  function firstNonEmpty(b, keys, used) {
+    for (const k of keys) {
+      const list = b[k].filter((x) => !used.has(x.id));
+      if (list.length) return { key: k, list };
+    }
+    for (const k of keys) if (b[k].length) return { key: k, list: b[k] };
     return null;
   }
 
@@ -318,25 +360,29 @@
     rng = rng || Math.random;
     const cacheKey = db.version + '|' + code;
     openPack._cache = openPack._cache || {};
-    const b = openPack._cache[cacheKey] || (openPack._cache[cacheKey] = buckets(db, code));
+    let b = openPack._cache[cacheKey];
+    if (!b) {
+      b = openPack._cache[cacheKey] = packPrints(db, code);
+      b.R = b.R.concat(b.P); // Premium Boosters also hold a few promo-rarity cards: they share the Rare slots
+    }
     const R = PACK_RULES;
     const used = new Set();
     const out = [];
     const add = (keys, special) => {
-      const src = firstNonEmpty(b, keys);
+      const src = firstNonEmpty(b, keys, used);
       if (!src) return null;
-      const id = pick(src.list, rng, used);
+      const { id, variant } = pick(src.list, rng);
       used.add(id);
-      const pull = { id, variant: '', rarity: src.key, special: special || '' };
+      const pull = { id, variant, rarity: db.cards[id].rarity, special: special || '' };
       out.push(pull);
       return pull;
     };
     for (let i = 0; i < R.commons; i++) add(['C', 'UC', 'R']);
     for (let i = 0; i < R.uncommons; i++) add(['UC', 'C', 'R']);
-    if (b.L.length && rng() < R.leaderChance) add(['L']);
+    if (b.L.length && rng() < R.leaderChance * Math.min(1, b.L.length / 6)) add(['L']);
     else add(['R', 'UC']);
     // A pack with an alt art never has a regular SR or SEC next to it, just a Rare.
-    const hasAlt = b.parallel.length > 0 && rng() < R.parallelChance;
+    const hasAlt = b.ALT.length > 0 && rng() < R.parallelChance;
     const roll = rng();
     if (hasAlt) add(['R', 'UC']);
     else if (roll < R.secChance) add(['SEC', 'SR', 'R']);
@@ -349,19 +395,16 @@
       if (replaceIdx < R.commons && out[replaceIdx]) { out[replaceIdx] = pull; replaceIdx++; }
     };
     if (hasAlt) {
-      const id = pick(b.parallel, rng, used);
-      const c = db.cards[id];
-      const vs = c.variants.filter((v) => v.key !== c.specialKey);
-      const v = vs[Math.floor(rng() * vs.length)];
-      replaceCommon({ id, variant: v.key, rarity: c.rarity, special: 'parallel' });
+      const { id, variant } = pick(b.ALT, rng);
+      replaceCommon({ id, variant, rarity: db.cards[id].rarity, special: 'parallel' });
     }
     if (b.SP.length && rng() < R.spChance) {
-      const id = pick(b.SP, rng);
-      replaceCommon({ id, variant: db.cards[id].specialKey, rarity: 'SP', special: 'SP' });
+      const { id, variant } = pick(b.SP, rng);
+      replaceCommon({ id, variant, rarity: 'SP', special: 'SP' });
     }
     if (b.TR.length && rng() < R.trChance) {
-      const id = pick(b.TR, rng);
-      replaceCommon({ id, variant: db.cards[id].specialKey, rarity: 'TR', special: 'TR' });
+      const { id, variant } = pick(b.TR, rng);
+      replaceCommon({ id, variant, rarity: 'TR', special: 'TR' });
     }
     // Move replaced specials to the end so the reveal ends on the hits.
     const normal = out.filter((p) => !p.special);
@@ -403,5 +446,5 @@
     return { version: manifest.cardDbVersion || new Date().toISOString().slice(0, 10), cards, restrictions };
   }
 
-  window.CardDB = { EXTRA_CARDS, ANY_NUMBER_IDS, build, sortedSets, openPack, openStarter, starterCopies, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
+  window.CardDB = { EXTRA_CARDS, ANY_NUMBER_IDS, build, sortedSets, packPrints, openPack, openStarter, starterCopies, fetchLatest, PACK_RULES, STARTER_LISTS, kindOf, KIND_LABEL };
 })();

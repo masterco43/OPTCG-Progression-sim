@@ -42,8 +42,8 @@
   function printOptions(card) {
     const opts = [{ key: '', label: 'Regular print' }];
     for (const v of card.variants) {
-      const special = v.key === card.specialKey && card.specialRarity;
-      opts.push({ key: v.key, label: (special ? card.specialRarity : 'Alt art') + ' (' + v.key + ')' });
+      const special = v.key === card.specialKey && card.specialRarity ? card.specialRarity : v.special;
+      opts.push({ key: v.key, label: (special || 'Alt art') + ' (' + v.key + ')' });
     }
     return opts;
   }

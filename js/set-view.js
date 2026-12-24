@@ -18,25 +18,19 @@
   const TYPE_LABELS = { LEADER: 'Leader', CHARACTER: 'Character', EVENT: 'Event', STAGE: 'Stage', DON: 'DON!!' };
   const sv = { code: null, scroll: 0, preview: null };
 
-  // { key: [{ id, variant }] } for a set, mirroring the pack buckets in carddb.js.
+  // { key: [{ id, variant }] } for a set. Booster sets show exactly the prints their packs can give.
   function groupsFor(code) {
     const DB = A().DB;
     const set = DB.sets[code];
     const g = {};
     const push = (k, id, variant) => (g[k] = g[k] || []).push({ id, variant: variant || '' });
     if (!set) return g;
+    if (set.kind !== 'starter') return CardDB.packPrints(DB, code);
     const prints = set.prints || {};
     for (const id of set.ids) {
       const c = DB.cards[id];
       if (!c) continue;
-      if (set.kind === 'starter') { push(c.rarity || 'P', id, prints[id]); continue; }
-      const special = c.specialRarity && c.specialSet === code;
-      if (special) push(c.specialRarity, id, c.specialKey);
-      if (special && c.homeSet !== code) continue;
-      push(c.rarity || 'P', id, '');
-      if (['L', 'R', 'SR', 'SEC'].indexOf(c.rarity) !== -1) {
-        for (const v of c.variants) if (v.key !== c.specialKey) push('ALT', id, v.key);
-      }
+      push(c.rarity || 'P', id, prints[id]);
     }
     return g;
   }
@@ -97,7 +91,7 @@
     const n = app.profile().collection[Store.printKey(id, variant)] || 0;
     const stat = (l, v) => (v == null || v === '' ? '' : `<div class="stat"><span>${l}</span><b>${esc(v)}</b></div>`);
     const rar = (r) => (r ? `<span class="rar rar-${esc(r)}">${esc(r)}</span>` : '');
-    const alt = variant ? `<span class="rar rar-Alt">${variant === c.specialKey && c.specialRarity ? esc(c.specialRarity) : 'Alt art'}</span>` : '';
+    const alt = variant ? `<span class="rar rar-Alt">${esc(variant === c.specialKey && c.specialRarity ? c.specialRarity : (c.variants.find((v) => v.key === variant) || {}).special || 'Alt art')}</span>` : '';
     const p = app.profile();
     const houseBan = Store.isHouseBanned(p, id);
     const lifted = c.banned && Store.isHouseUnbanned(p, id);

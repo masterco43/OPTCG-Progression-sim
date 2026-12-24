@@ -119,7 +119,10 @@ came out.
 12 cards a pack: 7 Common, 3 Uncommon, 1 Rare-or-Leader (Leader about half the
 time), 1 hit slot (SR about 1 in 3 packs, SEC about 1 per box, otherwise Rare).
 About 2 alt-art parallels per box; a pack with an alt art always has a Rare in the
-hit slot, never an SR or SEC. SP cards about 1 per 6 boxes, TR rarer still.
+hit slot, never an SR or SEC. Packs only give prints that really came in that set's
+packs, from the official card list (`js/pack-prints.js`); alt arts sold separately
+(promos, starter decks, prizes, box toppers) can still be added by hand.
+SP cards about 1 per 6 boxes, TR rarer still.
 Edit `PACK_RULES` in `js/carddb.js` to change them.
 
 Starter decks add the leader once, 2 copies of each Rare and Super Rare, and 4 of
